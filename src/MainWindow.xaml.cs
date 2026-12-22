@@ -46,6 +46,7 @@ namespace Rubrica
             if (File.Exists(Settings.StampFile))
                 try { ShowStamp(File.ReadAllBytes(Settings.StampFile)); } catch (Exception) { }
             Refresh();
+            ShowUpdate();
             SourceInitialized += (s, e) =>
             {
                 int dark = App.Dark ? 1 : 0;
@@ -53,6 +54,26 @@ namespace Rubrica
             };
             Loaded += async (s, e) => { if (file != null) await Load(file); };
             Closing += (s, e) => { if (busy) e.Cancel = true; else SavePlace(); };
+        }
+
+        // ---- Update ----
+
+        async void ShowUpdate()
+        {
+            await Updater.Search();
+            if (Updater.Next == Updater.Step.None) return;
+            UpdateLink.Content = Updater.Next == Updater.Step.Restart ? L.T($"Reiniciar con la versión {Updater.Found}", $"Restart with version {Updater.Found}")
+                : Updater.Next == Updater.Step.Install ? L.T($"Instalar la versión {Updater.Found}", $"Install version {Updater.Found}")
+                : L.T($"Descargar la versión {Updater.Found}", $"Download version {Updater.Found}");
+            UpdateLink.Visibility = Visibility.Visible;
+        }
+
+        void OnUpdate(object s, RoutedEventArgs e)
+        {
+            if (busy) return;
+            SavePlace();
+            try { if (Updater.Act(result ?? path)) Close(); }
+            catch (Exception x) { Say(L.T("No se ha podido actualizar: ", "Could not update: ") + x.Message.Trim(), "Bad"); }
         }
 
         // ---- Document ----
@@ -437,7 +458,7 @@ namespace Rubrica
             StampNone.Visibility = stamp == null ? Visibility.Visible : Visibility.Collapsed;
             StampPick.Content = stamp == null ? L.T("Elegir imagen", "Choose image") : L.T("Cambiar imagen", "Change image");
             StampDrop.Visibility = stamp == null ? Visibility.Collapsed : Visibility.Visible;
-            foreach (var c in new UIElement[] { CertBox, Replace, StampPick, StampDrop, OpenLink, LanguageLink }) c.IsEnabled = !busy;
+            foreach (var c in new UIElement[] { CertBox, Replace, StampPick, StampDrop, OpenLink, LanguageLink, UpdateLink }) c.IsEnabled = !busy;
             Reveal.Visibility = done ? Visibility.Visible : Visibility.Collapsed;
             SignButton.Content = busy ? L.T("Firmando…", "Signing…") : done ? L.T("Abrir otro PDF", "Open another PDF") : L.T("Firmar", "Sign");
             SignButton.IsEnabled = !busy && (done || open && CertBox.SelectedItem != null);

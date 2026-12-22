@@ -27,6 +27,7 @@
         <Button Name="Next" Content="›" Width="34" Padding="0" Click="OnNext" AutomationProperties.Name="{r:T 'Página siguiente','Next page'}"/>
       </StackPanel>
       <Button Name="LanguageLink" Grid.Row="1" Classes="link" Content="{r:T 'English','Español'}" Margin="24,0,0,0" VerticalAlignment="Center" Click="OnLanguage"/>
+      <Button Name="UpdateLink" Grid.Row="1" Classes="link" Margin="0,0,24,0" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnUpdate" IsVisible="False"/>
     </Grid>
 
     <DockPanel Grid.Column="1" Margin="22">

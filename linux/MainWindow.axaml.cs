@@ -42,7 +42,7 @@ namespace Rubrica
         Canvas Sheet;
         Image PageImage, MarkImage, StampImage;
         Border Grip;
-        Button Prev, Next, LanguageLink, Reveal, SignButton, OpenLink, Unlock, CertPick, StampPick, StampDrop;
+        Button Prev, Next, LanguageLink, UpdateLink, Reveal, SignButton, OpenLink, Unlock, CertPick, StampPick, StampDrop;
         TextBlock PageText, Status, FileText, PriorText, CertText, StampNone;
         CheckBox Replace;
         ComboBox CertBox;
@@ -61,6 +61,7 @@ namespace Rubrica
             Grip = this.FindControl<Border>(nameof(Grip));
             Prev = this.FindControl<Button>(nameof(Prev));
             Next = this.FindControl<Button>(nameof(Next));
+            UpdateLink = this.FindControl<Button>(nameof(UpdateLink));
             LanguageLink = this.FindControl<Button>(nameof(LanguageLink));
             Reveal = this.FindControl<Button>(nameof(Reveal));
             SignButton = this.FindControl<Button>(nameof(SignButton));
@@ -97,6 +98,7 @@ namespace Rubrica
                 try { ShowStamp(File.ReadAllBytes(Settings.StampFile)); } catch (Exception) { }
             if (certs != null) ShowCerts(certs);
             Refresh();
+            ShowUpdate();
             Opened += async (s, e) => { if (file != null) await Load(file); };
             Closing += (s, e) => { if (busy) e.Cancel = true; else SavePlace(); };
             Closed += (s, e) => { view?.Dispose(); view = null; };
@@ -252,6 +254,31 @@ namespace Rubrica
             var certs = (CertBox.ItemsSource as List<CertItem>)?.Select(c => c.Translated()).ToList();
             new MainWindow(result ?? path, certs) { WindowStartupLocation = WindowStartupLocation.Manual, Position = Position, Width = Width, Height = Height }.Show();
             Close();
+        }
+
+        // ---- Update ----
+
+        async void ShowUpdate()
+        {
+            await Updater.Search();
+            if (Updater.Next == Updater.Step.None) return;
+            UpdateLink.Content = Updater.Next == Updater.Step.Restart ? L.T($"Reiniciar con la versión {Updater.Found}", $"Restart with version {Updater.Found}")
+                : Updater.Next == Updater.Step.Install ? L.T($"Instalar la versión {Updater.Found}", $"Install version {Updater.Found}")
+                : L.T($"Descargar la versión {Updater.Found}", $"Download version {Updater.Found}");
+            UpdateLink.IsVisible = true;
+        }
+
+        async void OnUpdate(object s, RoutedEventArgs e)
+        {
+            if (busy) return;
+            SavePlace();
+            UpdateLink.IsEnabled = false;
+            if (Updater.Next == Updater.Step.Install) Say(L.T("Descargando…", "Downloading…"));
+            bool close = false;
+            try { close = await Updater.Act(result ?? path); Say(""); }
+            catch (Exception x) { Say(L.T("No se ha podido actualizar: ", "Could not update: ") + x.Message.Trim(), "Bad"); }
+            UpdateLink.IsEnabled = true;
+            if (close) Close();
         }
 
         // ---- Certificate ----
@@ -519,7 +546,7 @@ namespace Rubrica
             if (!unlocked) Note(certFile == null ? L.T("Elige tu archivo .p12 o .pfx. La contraseña no se guarda.", "Choose your .p12 or .pfx file. The password is never saved.")
                 : L.T("La contraseña no se guarda.", "The password is never saved."), "Muted");
             CertPick.Content = certFile == null ? L.T("Elegir .p12 o .pfx", "Choose .p12 or .pfx") : L.T("Usar otro certificado", "Use another certificate");
-            foreach (var c in new Control[] { CertBox, Unlock, CertPick, Replace, StampPick, StampDrop, OpenLink, LanguageLink }) c.IsEnabled = !busy;
+            foreach (var c in new Control[] { CertBox, Unlock, CertPick, Replace, StampPick, StampDrop, OpenLink, LanguageLink, UpdateLink }) c.IsEnabled = !busy;
             Reveal.IsVisible = done;
             SignButton.Content = busy ? L.T("Firmando…", "Signing…") : done ? L.T("Abrir otro PDF", "Open another PDF") : L.T("Firmar", "Sign");
             SignButton.IsEnabled = !busy && (done || open && unlocked);

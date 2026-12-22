@@ -10,7 +10,11 @@ namespace Rubrica
     public sealed class App : Application
     {
         [STAThread]
-        public static void Main(string[] args) => Build().StartWithClassicDesktopLifetime(args, ShutdownMode.OnLastWindowClose);
+        public static void Main(string[] args)
+        {
+            Updater.Apply(args);
+            Build().StartWithClassicDesktopLifetime(args, ShutdownMode.OnLastWindowClose);
+        }
 
         public static AppBuilder Build() => AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
             .With(new X11PlatformOptions { WmClass = "rubrica" });

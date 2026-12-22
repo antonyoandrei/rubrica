@@ -19,6 +19,8 @@ El PDF firmado incluye tu certificado público, que normalmente contiene tu nomb
 
 Al comprobar tu certificado, el equipo puede conectarse a la autoridad que lo emitió para saber si está revocado o descargar certificados de su cadena. Esa consulta identifica el certificado, pero no incluye el documento. La trata la autoridad emisora según su propia política.
 
+Al abrirse, la app consulta en GitHub si hay una versión nueva y, si la hay, la descarga. GitHub recibe tu dirección IP y el nombre de la app, como al visitar su web, y la trata según su propia política. No se envía nada sobre tus documentos ni tu certificado. Puedes desactivarlo con la línea `actualizar=no` en `ajustes.ini`. La versión de Microsoft Store no hace esta consulta.
+
 ## Cómo borrar tus datos
 
 Pulsa **Quitar** para borrar la imagen de firma. Para borrar también los ajustes:
@@ -53,6 +55,8 @@ The signed PDF includes your public certificate, which usually contains your nam
 ## Internet connections
 
 When checking your certificate, your computer may connect to the authority that issued it, to find out whether it has been revoked or to download certificates from its chain. That request identifies the certificate but does not include the document. The issuing authority handles it under its own policy.
+
+When it opens, the app asks GitHub whether there is a new version and downloads it if so. GitHub receives your IP address and the name of the app, as when you visit its website, and handles them under its own policy. Nothing about your documents or your certificate is sent. You can turn this off with the line `actualizar=no` in `ajustes.ini`. The Microsoft Store version does not make this request.
 
 ## How to delete your data
 

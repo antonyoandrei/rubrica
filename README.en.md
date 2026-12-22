@@ -20,8 +20,8 @@ Only download the app from this repository's [Releases](https://github.com/anton
 | System | File | Download | On disk |
 |---|---|---|---|
 | Windows | `Rubrica.exe` | 5.4 MB | 5.4 MB |
-| Ubuntu, Debian | `.deb` | 18.3 MB | 54 MB |
-| Other Linux distributions | `.tar.gz` | 23.9 MB | 54 MB |
+| Ubuntu, Debian | `.deb` | 18.4 MB | 55 MB |
+| Other Linux distributions | `.tar.gz` | 24.0 MB | 55 MB |
 
 The Linux version is larger because it includes .NET and the PDF viewer, which Windows already has.
 
@@ -64,6 +64,16 @@ The Linux version has been tested on Ubuntu 24.04.
 Keyboard: `Ctrl+O` opens a file, `Page Up` and `Page Down` change page, the arrow keys move the signature, and `+` / `-` resize it.
 
 The app follows the system language. To change it, press **Español** or **English** at the bottom left.
+
+### Updates
+
+When it opens, the app checks this repository for a new version and verifies the SHA-256 of what it downloads.
+
+- **Windows and `.tar.gz`:** it updates itself. The new version is used the next time you open it, or right away with **Restart with version…** at the bottom.
+- **`.deb`:** **Install version…** appears at the bottom. Linux asks for your password to install it.
+- **Microsoft Store:** the Store updates it.
+
+Versions 1.2.0 and earlier do not update themselves: download the new one once. To turn this off, close the app and add the line `actualizar=no` to `%APPDATA%\Rubrica\ajustes.ini` (on Linux, `~/.config/Rubrica/ajustes.ini`).
 
 ### Certificates
 

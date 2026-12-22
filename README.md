@@ -20,8 +20,8 @@ Descarga la app solo desde la sección [Releases](https://github.com/antonyoandr
 | Sistema | Archivo | Descarga | En disco |
 |---|---|---|---|
 | Windows | `Rubrica.exe` | 5,4 MB | 5,4 MB |
-| Ubuntu, Debian | `.deb` | 18,3 MB | 54 MB |
-| Otras distribuciones Linux | `.tar.gz` | 23,9 MB | 54 MB |
+| Ubuntu, Debian | `.deb` | 18,4 MB | 55 MB |
+| Otras distribuciones Linux | `.tar.gz` | 24,0 MB | 55 MB |
 
 La de Linux pesa más porque incluye .NET y el visor de PDF, que en Windows ya vienen con el sistema.
 
@@ -64,6 +64,16 @@ La versión Linux se ha probado en Ubuntu 24.04.
 Con el teclado: `Ctrl+O` abre, `RePág` y `AvPág` cambian de página, las flechas mueven la firma y `+` / `-` cambian su tamaño.
 
 La app usa el idioma del sistema. Para cambiarlo, pulsa **English** o **Español** abajo a la izquierda.
+
+### Actualizaciones
+
+Al abrirse, la app mira en este repositorio si hay una versión nueva y comprueba el SHA-256 de lo que descarga.
+
+- **Windows y `.tar.gz`:** se actualiza sola. La versión nueva se usa la próxima vez que la abres, o al momento con **Reiniciar con la versión…**, abajo.
+- **`.deb`:** aparece **Instalar la versión…** abajo. Linux te pide la contraseña para instalarla.
+- **Microsoft Store:** la actualiza la Store.
+
+Las versiones 1.2.0 y anteriores no se actualizan solas: descarga la nueva una vez. Para desactivarlo, cierra la app y añade la línea `actualizar=no` a `%APPDATA%\Rubrica\ajustes.ini` (en Linux, `~/.config/Rubrica/ajustes.ini`).
 
 ### Certificados
 
