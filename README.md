@@ -2,7 +2,9 @@
 
 [English](README.en.md)
 
-Firma PDF con tu certificado digital en Windows y Linux. Sin Java, en español y en inglés.
+Firma PDF con tu certificado digital en Windows y Linux. Gratis, sin Java, en español y en inglés. En Windows es un solo archivo de menos de 6 MB.
+
+![Rúbrica con un contrato de ejemplo listo para firmar](store/ficha/captura-1.png)
 
 - Firma PAdES (perfil B-B, SHA-256) con certificados RSA o ECC.
 - Coloca un PNG como firma visible. La transparencia se conserva y no se añade fondo, borde ni texto.

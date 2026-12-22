@@ -2,7 +2,9 @@
 
 [Español](README.md)
 
-Sign PDFs with your digital certificate on Windows and Linux. No Java. In English and Spanish.
+Sign PDFs with your digital certificate on Windows and Linux. Free, no Java, in English and Spanish. On Windows it is a single file under 6 MB.
+
+![Rúbrica with a sample contract ready to sign](store/ficha/captura-en-1.png)
 
 - PAdES signatures (B-B profile, SHA-256) with RSA or ECC certificates.
 - Place a PNG as the visible signature. Its transparency is kept, with no added background, border or text.
