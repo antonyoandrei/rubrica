@@ -34,7 +34,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 > To test signing, you need a certificate with a private key in the current user's Personal store. A self-signed test certificate works:
 > New-SelfSignedCertificate -Subject "CN=Test" -CertStoreLocation Cert:\CurrentUser\My -KeyUsage DigitalSignature,NonRepudiation -TextExtension "2.5.29.37={text}1.3.6.1.5.5.7.3.4"
 > The app follows the system language; the link at the bottom left switches between English and Spanish.
-> Open a PDF, choose the certificate, optionally choose a PNG, and press "Sign". With a self-signed certificate the app warns that the issuer is not recognized; this is expected. By default the original file is replaced with the signed one; turn off "Replace the original" to keep a copy.
+> Open a PDF, choose the certificate, optionally choose a signature image, and press "Sign". With a self-signed certificate the app warns that the issuer is not recognized; this is expected. By default the original file is replaced with the signed one; turn off "Replace the original" to keep a copy.
 
 ## 4. Ficha en español
 
@@ -46,7 +46,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 > Firma documentos PDF con el certificado digital que ya tienes en Windows.
 >
-> Arrastra el PDF, elige tu certificado y coloca la imagen de tu firma donde quieras. La transparencia del PNG se conserva, sin fondos ni textos añadidos. También puedes firmar sin imagen.
+> Arrastra el PDF, elige tu certificado y coloca la imagen de tu firma donde quieras. Sirven PNG, JPG y otros formatos, y la transparencia se conserva. Sin imagen, la firma muestra tu nombre, el emisor, la fecha y la hora.
 >
 > La app sustituye el original por el PDF firmado, con el mismo nombre, o guarda una copia aparte. Comprueba la firma antes de tocar el archivo.
 >
@@ -59,7 +59,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 **Características**
 
 - Certificados RSA y ECC instalados en Windows
-- Firma visible con PNG transparente
+- Firma visible con tu imagen o con tu nombre y la fecha
 - Conserva las firmas anteriores del documento
 - Mantiene el nombre del archivo
 - Tema claro y oscuro
@@ -67,7 +67,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 **Palabras clave:** firmar pdf, firma digital, certificado digital, firma electrónica, pades
 
-**Imágenes:** `ficha\captura-1.png`, `captura-2.png`, `captura-3.png` y el icono `ficha\icono-300.png`. Las capturas usan datos ficticios.
+**Imágenes:** `ficha\captura-1.png`, `captura-2.png`, `captura-3.png`, `captura-4.png` (firma sin imagen) y el icono `ficha\icono-300.png`. Las capturas usan datos ficticios.
 
 ## 5. Ficha en inglés
 
@@ -79,7 +79,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 > Sign PDF documents with the digital certificate you already have in Windows.
 >
-> Drop the PDF, choose your certificate and place your signature image where you want it. The PNG keeps its transparency, with no added background or text. You can also sign without an image.
+> Drop the PDF, choose your certificate and place your signature image where you want it. PNG, JPG and other formats work, and transparency is kept. Without an image, the signature shows your name, the issuer, the date and the time.
 >
 > The app replaces the original with the signed PDF, under the same name, or saves a separate copy. It checks the signature before touching the file.
 >
@@ -92,7 +92,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 **Features**
 
 - RSA and ECC certificates installed in Windows
-- Visible signature from a transparent PNG
+- Visible signature with your image, or your name and the date
 - Keeps the signatures the document already has
 - Keeps the file name
 - Light and dark themes
@@ -100,7 +100,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 **Keywords:** sign pdf, digital signature, digital certificate, electronic signature, pades
 
-**Imágenes:** `ficha\captura-en-1.png`, `captura-en-2.png`, `captura-en-3.png` y el mismo icono.
+**Imágenes:** `ficha\captura-en-1.png`, `captura-en-2.png`, `captura-en-3.png`, `captura-en-4.png` y el mismo icono.
 
 ## Antes de enviar
 

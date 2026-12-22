@@ -11,9 +11,9 @@ Rúbrica funciona en tu equipo. No tiene cuentas, publicidad ni analítica, y el
 - **Documentos PDF:** se leen y se firman en tu equipo. No se envían a ningún servidor.
 - **Certificado digital en Windows:** la app usa los certificados instalados en Windows. No copia ni guarda la clave privada. Si hace falta un PIN, lo pide Windows.
 - **Certificado digital en Linux:** la app lee el archivo `.p12` o `.pfx` que eliges. La clave y la contraseña solo están en memoria mientras la app está abierta. Se guarda la ruta del archivo, no su contenido ni la contraseña.
-- **Imagen de firma y ajustes:** se guardan en tu equipo: una copia del PNG, la posición de la firma, el identificador del certificado elegido, el idioma y si quieres sustituir el original.
+- **Imagen de firma y ajustes:** se guardan en tu equipo: una copia de la imagen, la posición de la firma, el identificador del certificado elegido, el idioma y si quieres sustituir el original.
 
-El PDF firmado incluye tu certificado público, que normalmente contiene tu nombre y tu número de identificación. Quien reciba el PDF podrá verlos. Así funciona cualquier firma con certificado digital.
+El PDF firmado incluye tu certificado público, que normalmente contiene tu nombre y tu número de identificación. Quien reciba el PDF podrá verlos. Si firmas sin imagen, tu nombre tal como figura en el certificado también se lee en la página. Así funciona cualquier firma con certificado digital.
 
 ## Conexiones a Internet
 
@@ -46,9 +46,9 @@ Rúbrica runs on your computer. It has no accounts, ads or analytics, and the de
 - **PDF documents:** read and signed on your computer. They are not sent to any server.
 - **Digital certificate on Windows:** the app uses the certificates installed in Windows. It does not copy or save the private key. If a PIN is needed, Windows asks for it.
 - **Digital certificate on Linux:** the app reads the `.p12` or `.pfx` file you choose. The key and the password stay in memory only while the app is open. The path of the file is saved, but not its contents or the password.
-- **Signature image and settings:** saved on your computer: a copy of the PNG, the position of the signature, the identifier of the chosen certificate, the language, and whether to replace the original.
+- **Signature image and settings:** saved on your computer: a copy of the image, the position of the signature, the identifier of the chosen certificate, the language, and whether to replace the original.
 
-The signed PDF includes your public certificate, which usually contains your name and identification number. Anyone who receives the PDF can see them. Every signature made with a digital certificate works this way.
+The signed PDF includes your public certificate, which usually contains your name and identification number. Anyone who receives the PDF can see them. If you sign without an image, your name as it appears in the certificate is also shown on the page. Every signature made with a digital certificate works this way.
 
 ## Internet connections
 

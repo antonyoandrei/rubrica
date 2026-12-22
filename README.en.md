@@ -7,7 +7,8 @@ Sign PDFs with your digital certificate on Windows and Linux. Free, no Java, in 
 ![Rúbrica with a sample contract ready to sign](store/ficha/captura-en-1.png)
 
 - PAdES signatures (B-B profile, SHA-256) with RSA or ECC certificates.
-- Place a PNG as the visible signature. Its transparency is kept, with no added background, border or text.
+- Place an image as the visible signature: PNG, JPG, WebP, BMP or GIF, plus TIFF on Windows, and HEIC if Windows can already open it. Transparency is kept, with no added background, border or text.
+- Without an image, it shows your name, the certificate issuer, the date and the time.
 - Replaces the original under the same name, or saves a `_signed` copy.
 - Keeps the signatures the document already has.
 - Checks the new signature before touching the original.
@@ -48,7 +49,7 @@ The Linux version has been tested on Ubuntu 24.04.
 ## Use
 
 1. Drop a PDF on the window.
-2. Choose the certificate and, if you want, a PNG.
+2. Choose the certificate and, if you want, an image of your signature. A JPG photo brings its background along; use a transparent PNG to avoid covering the document.
 3. Go to the page you want to sign and drag the signature into place.
 4. Press **Sign**.
 

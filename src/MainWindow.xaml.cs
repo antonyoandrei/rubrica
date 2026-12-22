@@ -29,6 +29,8 @@ namespace Rubrica
         double pageW = 1, pageH = 1;
         int renderId, loadId;
         Stamp stamp;
+        TextMark text; // shown when there is no image
+        ImageSource stampImage;
         double x, y, w; // fractions of the displayed page
         bool busy, done;
         string result;
@@ -152,7 +154,7 @@ namespace Rubrica
 
         static string Dropped(DragEventArgs e) =>
             (e.Data.GetData(DataFormats.FileDrop) as string[])?.FirstOrDefault(f =>
-                f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".png", StringComparison.OrdinalIgnoreCase));
+                f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || Stamp.IsImage(f));
 
         void OnDragOver(object s, DragEventArgs e)
         {
@@ -164,7 +166,7 @@ namespace Rubrica
         {
             var file = Dropped(e);
             if (file == null || busy) return;
-            if (file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) UseStamp(file);
+            if (Stamp.IsImage(file)) UseStamp(file);
             else await Load(file);
         }
 
@@ -206,6 +208,7 @@ namespace Rubrica
         async void OnCert(object s, SelectionChangedEventArgs e)
         {
             if (!(CertBox.SelectedItem is CertItem item)) return;
+            Refresh();
             Note(" ", "Muted");
             bool trusted = false;
             await Task.Run(() => Signer.BuildChain(item, false, out _, out trusted));
@@ -234,7 +237,7 @@ namespace Rubrica
 
         void OnPickStamp(object s, RoutedEventArgs e)
         {
-            var d = new OpenFileDialog { Filter = "PNG|*.png", Title = L.T("Elegir imagen de firma", "Choose signature image") };
+            var d = new OpenFileDialog { Filter = L.T("Imagen|", "Image|") + string.Join(";", Stamp.Types.Select(t => "*" + t)), Title = L.T("Elegir imagen de firma", "Choose signature image") };
             if (d.ShowDialog(this) == true) UseStamp(d.FileName);
         }
 
@@ -242,50 +245,72 @@ namespace Rubrica
         {
             try
             {
-                var png = File.ReadAllBytes(file);
-                ShowStamp(png);
-                Settings.SaveStamp(png);
+                var image = File.ReadAllBytes(file);
+                ShowStamp(image);
+                Settings.SaveStamp(image);
                 if (!done) Say("");
             }
+            catch (SignException e) { Say(e.Message, "Bad"); }
             catch (Exception e) { Say(L.T("No se puede usar esa imagen: ", "Cannot use that image: ") + e.Message.Trim(), "Bad"); }
             Refresh();
         }
 
-        void ShowStamp(byte[] png)
+        void ShowStamp(byte[] file)
         {
-            BitmapSource image = Decode(new MemoryStream(png, false));
-            image = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-            // Beyond this size extra pixels only make every signed PDF heavier.
-            double k = Math.Min(1, 1600.0 / Math.Max(image.PixelWidth, image.PixelHeight));
-            if (k < 1) image = new FormatConvertedBitmap(new TransformedBitmap(image, new ScaleTransform(k, k)), PixelFormats.Bgra32, null, 0);
+            BitmapSource image;
+            int turn = 1;
+            try
+            {
+                var frame = BitmapFrame.Create(new MemoryStream(file, false), BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
+                try { if ((frame.Metadata as BitmapMetadata)?.GetQuery("System.Photo.Orientation") is ushort o) turn = o; } catch (Exception) { }
+                image = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+                double k = Math.Min(1, (double)Stamp.MaxSide / Math.Max(image.PixelWidth, image.PixelHeight));
+                if (k < 1) image = new FormatConvertedBitmap(new TransformedBitmap(image, new ScaleTransform(k, k)), PixelFormats.Bgra32, null, 0);
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException)) { throw Stamp.Unreadable(e); }
             int pw = image.PixelWidth, ph = image.PixelHeight;
             var px = new byte[pw * ph * 4];
             image.CopyPixels(px, pw * 4, 0);
-            var next = new Stamp { Width = pw, Height = ph, Rgb = new byte[pw * ph * 3], Alpha = new byte[pw * ph] };
-            for (int i = 0, c = 0, a = 0; i < px.Length; i += 4)
-            {
-                next.Rgb[c++] = px[i + 2]; next.Rgb[c++] = px[i + 1]; next.Rgb[c++] = px[i];
-                next.Alpha[a++] = px[i + 3];
-            }
+            px = Stamp.Upright(px, ref pw, ref ph, turn);
+            image = BitmapSource.Create(pw, ph, 96, 96, PixelFormats.Bgra32, null, px, pw * 4);
             image.Freeze();
-            stamp = next;
-            StampImage.Source = MarkImage.Source = image;
+            stamp = Stamp.FromBgra(px, pw, ph);
+            StampImage.Source = stampImage = image;
+        }
+
+        /// <summary>The same lines the PDF will carry, in the same places.</summary>
+        static ImageSource Picture(TextMark text)
+        {
+            var all = new DrawingGroup();
+            all.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, TextMark.Width, text.Height))));
+            var ink = new SolidColorBrush(Color.FromRgb(0x16, 0x18, 0x1D));
+            foreach (var l in text.Lines)
+            {
+                var t = new FormattedText(l.Text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    new Typeface(new FontFamily("Arial"), FontStyles.Normal, l.Bold ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal), l.Size, ink, 1);
+                all.Children.Add(new GeometryDrawing(ink, null, t.BuildGeometry(new Point(0, l.Y - t.Baseline))));
+            }
+            var picture = new DrawingImage(all);
+            picture.Freeze();
+            return picture;
         }
 
         void OnDropStamp(object s, RoutedEventArgs e)
         {
             stamp = null;
-            StampImage.Source = MarkImage.Source = null;
+            StampImage.Source = stampImage = null;
             try { File.Delete(Settings.StampFile); } catch (Exception) { }
             Refresh();
             StampPick.Focus();
         }
 
-        double MarkHeight(double width) => stamp == null ? 0 : width * pageW * stamp.Height / stamp.Width / pageH;
+        /// <summary>Height over width of what will be stamped: the image or, without one, the text.</summary>
+        double Shape => stamp != null ? (double)stamp.Height / stamp.Width : text != null ? text.Height / TextMark.Width : 0;
+        double MarkHeight(double width) => width * pageW * Shape / pageH;
 
         void PlaceMark()
         {
-            if (stamp == null) return;
+            if (Shape == 0) return;
             w = Math.Max(.04, Math.Min(1, w));
             double h = MarkHeight(w);
             if (h > 1) { w /= h; h = 1; }
@@ -406,9 +431,11 @@ namespace Rubrica
             if (open) PageText.Text = L.T($"Página {page + 1} de {view.PageCount}", $"Page {page + 1} of {view.PageCount}");
             Prev.IsEnabled = open && page > 0 && !busy;
             Next.IsEnabled = open && page + 1 < view.PageCount && !busy;
-            Mark.Visibility = open && stamp != null && !done ? Visibility.Visible : Visibility.Collapsed;
+            text = stamp == null && CertBox.SelectedItem is CertItem c0 ? new TextMark(c0.Cert, DateTime.Now) : null;
+            MarkImage.Source = stamp != null ? stampImage : text != null ? Picture(text) : null;
+            Mark.Visibility = open && Shape > 0 && !done ? Visibility.Visible : Visibility.Collapsed;
             StampNone.Visibility = stamp == null ? Visibility.Visible : Visibility.Collapsed;
-            StampPick.Content = stamp == null ? L.T("Elegir PNG", "Choose PNG") : L.T("Cambiar PNG", "Change PNG");
+            StampPick.Content = stamp == null ? L.T("Elegir imagen", "Choose image") : L.T("Cambiar imagen", "Change image");
             StampDrop.Visibility = stamp == null ? Visibility.Collapsed : Visibility.Visible;
             foreach (var c in new UIElement[] { CertBox, Replace, StampPick, StampDrop, OpenLink, LanguageLink }) c.IsEnabled = !busy;
             Reveal.Visibility = done ? Visibility.Visible : Visibility.Collapsed;

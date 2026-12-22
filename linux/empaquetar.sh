@@ -34,7 +34,7 @@ Priority: optional
 Homepage: https://github.com/antonyoandrei/rubrica
 Description: Sign PDFs with a digital certificate
  PAdES signatures with a .p12 or .pfx certificate and an optional
- transparent PNG as the visible signature.
+ signature image, or the signer name and date, on the page.
 C
 
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1767225600}

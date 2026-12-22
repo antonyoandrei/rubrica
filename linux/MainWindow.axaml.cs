@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -27,6 +28,8 @@ namespace Rubrica
         double pageW = 1, pageH = 1;
         int renderId, loadId;
         Stamp stamp;
+        TextMark text; // shown when there is no image
+        IImage stampImage;
         double x, y, w; // fractions of the displayed page
         double wheel;
         bool busy, done;
@@ -216,7 +219,7 @@ namespace Rubrica
 
         static string Dropped(DragEventArgs e) =>
             e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath())
-                .FirstOrDefault(f => f != null && Is(f, ".pdf", ".png", ".p12", ".pfx"));
+                .FirstOrDefault(f => f != null && (Stamp.IsImage(f) || Is(f, ".pdf", ".p12", ".pfx")));
 
         void OnDragOver(object s, DragEventArgs e)
         {
@@ -228,7 +231,7 @@ namespace Rubrica
         {
             var file = Dropped(e);
             if (file == null || busy) return;
-            if (Is(file, ".png")) UseStamp(file);
+            if (Stamp.IsImage(file)) UseStamp(file);
             else if (Is(file, ".pdf")) await Load(file);
             else await OpenCert(file);
         }
@@ -282,6 +285,7 @@ namespace Rubrica
         async void OnCert(object s, SelectionChangedEventArgs e)
         {
             if (!(CertBox.SelectedItem is CertItem item)) return;
+            Refresh();
             Note(" ", "Muted");
             bool trusted = false;
             await Task.Run(() => Signer.BuildChain(item, false, out _, out trusted));
@@ -303,7 +307,7 @@ namespace Rubrica
 
         async void OnPickStamp(object s, RoutedEventArgs e)
         {
-            var file = await Pick(L.T("Elegir imagen de firma", "Choose signature image"), "PNG", "*.png", "*.PNG");
+            var file = await Pick(L.T("Elegir imagen de firma", "Choose signature image"), L.T("Imagen", "Image"), Stamp.Types.SelectMany(t => new[] { "*" + t, "*" + t.ToUpperInvariant() }).ToArray());
             if (file != null) UseStamp(file);
         }
 
@@ -311,59 +315,76 @@ namespace Rubrica
         {
             try
             {
-                var png = File.ReadAllBytes(file);
-                ShowStamp(png);
-                Settings.SaveStamp(png);
+                var image = File.ReadAllBytes(file);
+                ShowStamp(image);
+                Settings.SaveStamp(image);
                 if (!done) Say("");
             }
+            catch (SignException e) { Say(e.Message, "Bad"); }
             catch (Exception e) { Say(L.T("No se puede usar esa imagen: ", "Cannot use that image: ") + e.Message.Trim(), "Bad"); }
             Refresh();
         }
 
-        void ShowStamp(byte[] png)
+        void ShowStamp(byte[] file)
         {
-            using var codec = SKCodec.Create(new SKMemoryStream(png)) ?? throw new InvalidDataException(L.T("no es un PNG válido.", "not a valid PNG."));
+            using var codec = SKCodec.Create(new SKMemoryStream(file)) ?? throw Stamp.Unreadable();
             var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
-            var full = SKBitmap.Decode(codec, info) ?? throw new InvalidDataException(L.T("no es un PNG válido.", "not a valid PNG."));
-            // Beyond this size extra pixels only make every signed PDF heavier.
-            double k = Math.Min(1, 1600.0 / Math.Max(info.Width, info.Height));
+            var full = SKBitmap.Decode(codec, info) ?? throw Stamp.Unreadable();
+            double k = Math.Min(1, (double)Stamp.MaxSide / Math.Max(info.Width, info.Height));
             if (k < 1)
             {
                 var small = full.Resize(info.WithSize((int)Math.Max(1, info.Width * k), (int)Math.Max(1, info.Height * k)), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
                 full.Dispose();
                 full = small;
             }
+            int pw = full.Width, ph = full.Height, row = full.RowBytes;
+            var px = new byte[pw * ph * 4];
             using (full)
+                for (int j = 0; j < ph; j++) full.GetPixelSpan().Slice(j * row, pw * 4).CopyTo(px.AsSpan(j * pw * 4));
+            px = Stamp.Upright(px, ref pw, ref ph, (int)codec.EncodedOrigin);
+            stamp = Stamp.FromBgra(px, pw, ph);
+            unsafe
             {
-                int pw = full.Width, ph = full.Height, row = full.RowBytes;
-                var px = full.GetPixelSpan();
-                var next = new Stamp { Width = pw, Height = ph, Rgb = new byte[pw * ph * 3], Alpha = new byte[pw * ph] };
-                for (int j = 0, c = 0, a = 0; j < ph; j++)
-                    for (int i = j * row; i < j * row + pw * 4; i += 4)
-                    {
-                        next.Rgb[c++] = px[i + 2]; next.Rgb[c++] = px[i + 1]; next.Rgb[c++] = px[i];
-                        next.Alpha[a++] = px[i + 3];
-                    }
-                var image = new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Unpremul, full.GetPixels(), new PixelSize(pw, ph), new Vector(96, 96), row);
-                stamp = next;
-                StampImage.Source = MarkImage.Source = image;
+                fixed (byte* p = px)
+                    StampImage.Source = stampImage = new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Unpremul, (IntPtr)p, new PixelSize(pw, ph), new Vector(96, 96), pw * 4);
             }
+        }
+
+        /// <summary>The same lines the PDF will carry, in the same places.</summary>
+        static IImage Picture(TextMark text)
+        {
+            var all = new DrawingGroup();
+            all.Children.Add(new GeometryDrawing { Brush = Brushes.Transparent, Geometry = new RectangleGeometry(new Rect(0, 0, TextMark.Width, text.Height)) });
+            var ink = new SolidColorBrush(Color.FromRgb(0x16, 0x18, 0x1D));
+            foreach (var l in text.Lines)
+            {
+                var t = new FormattedText(l.Text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                    new Typeface("Liberation Sans, Arial, Inter", FontStyle.Normal, l.Bold ? FontWeight.Bold : FontWeight.Normal), l.Size, ink);
+                var shape = t.BuildGeometry(new Point(0, l.Y - t.Baseline));
+                if (shape == null) continue;
+                // Whatever font the system has, each line takes the width it will have in the PDF.
+                if (t.Width > 0) shape.Transform = new ScaleTransform(l.Width / t.Width, 1);
+                all.Children.Add(new GeometryDrawing { Brush = ink, Geometry = shape });
+            }
+            return new DrawingImage(all);
         }
 
         void OnDropStamp(object s, RoutedEventArgs e)
         {
             stamp = null;
-            StampImage.Source = MarkImage.Source = null;
+            StampImage.Source = stampImage = null;
             try { File.Delete(Settings.StampFile); } catch (Exception) { }
             Refresh();
             StampPick.Focus();
         }
 
-        double MarkHeight(double width) => stamp == null ? 0 : width * pageW * stamp.Height / stamp.Width / pageH;
+        /// <summary>Height over width of what will be stamped: the image or, without one, the text.</summary>
+        double Shape => stamp != null ? (double)stamp.Height / stamp.Width : text != null ? text.Height / TextMark.Width : 0;
+        double MarkHeight(double width) => width * pageW * Shape / pageH;
 
         void PlaceMark()
         {
-            if (stamp == null || double.IsNaN(Sheet.Width)) return;
+            if (Shape == 0 || double.IsNaN(Sheet.Width)) return;
             w = Math.Max(.04, Math.Min(1, w));
             double h = MarkHeight(w);
             if (h > 1) { w /= h; h = 1; }
@@ -486,9 +507,11 @@ namespace Rubrica
             if (open) PageText.Text = L.T($"Página {page + 1} de {view.PageCount}", $"Page {page + 1} of {view.PageCount}");
             Prev.IsEnabled = open && page > 0 && !busy;
             Next.IsEnabled = open && page + 1 < view.PageCount && !busy;
-            Mark.IsVisible = open && stamp != null && !done;
+            text = stamp == null && CertBox.SelectedItem is CertItem c0 ? new TextMark(c0.Cert, DateTime.Now) : null;
+            MarkImage.Source = stamp != null ? stampImage : text != null ? Picture(text) : null;
+            Mark.IsVisible = open && Shape > 0 && !done;
             StampNone.IsVisible = stamp == null;
-            StampPick.Content = stamp == null ? L.T("Elegir PNG", "Choose PNG") : L.T("Cambiar PNG", "Change PNG");
+            StampPick.Content = stamp == null ? L.T("Elegir imagen", "Choose image") : L.T("Cambiar imagen", "Change image");
             StampDrop.IsVisible = stamp != null;
             CertBox.IsVisible = unlocked;
             Unlock.IsVisible = !unlocked && certFile != null;

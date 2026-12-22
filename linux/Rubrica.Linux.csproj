@@ -29,7 +29,7 @@
     <NoWarn>$(NoWarn);NU1701;CS9057;CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/L.cs;../src/Signer.cs;../src/Certs.cs;../src/FileSwap.cs;../src/Settings.cs" LinkBase="shared" />
+    <Compile Include="../src/L.cs;../src/Signer.cs;../src/TextMark.cs;../src/Certs.cs;../src/FileSwap.cs;../src/Settings.cs" LinkBase="shared" />
     <AvaloniaResource Include="rubrica.png" />
     <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />

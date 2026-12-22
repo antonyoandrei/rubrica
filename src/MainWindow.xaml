@@ -65,12 +65,12 @@
         <Border x:Name="StampBox" Height="92" CornerRadius="6" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10">
           <Grid>
             <Image x:Name="StampImage" Stretch="Uniform" StretchDirection="DownOnly"/>
-            <TextBlock x:Name="StampNone" Text="{r:T 'Sin imagen: la firma será válida pero no se verá en la página','No image: the signature will be valid but not visible on the page'}" Foreground="#5C6370" FontSize="12"
+            <TextBlock x:Name="StampNone" Text="{r:T 'Sin imagen: se pondrán tu nombre, el emisor, la fecha y la hora','No image: your name, the issuer, the date and the time will be shown'}" Foreground="#5C6370" FontSize="12"
                        TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Grid>
         </Border>
         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-          <Button x:Name="StampPick" Style="{StaticResource Link}" Content="{r:T 'Elegir PNG','Choose PNG'}" Click="OnPickStamp"/>
+          <Button x:Name="StampPick" Style="{StaticResource Link}" Content="{r:T 'Elegir imagen','Choose image'}" Click="OnPickStamp"/>
           <Button x:Name="StampDrop" Style="{StaticResource Link}" Content="{r:T 'Quitar','Remove'}" Margin="18,0,0,0" Click="OnDropStamp"/>
         </StackPanel>
       </StackPanel>

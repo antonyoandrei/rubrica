@@ -33,6 +33,50 @@ namespace Rubrica
     {
         public int Width, Height;
         public byte[] Rgb, Alpha;
+
+        /// <summary>Longest side kept. Beyond it extra pixels only make every signed PDF heavier.</summary>
+        public const int MaxSide = 1000;
+
+        /// <summary>Image types offered. Each system decodes them with its own library.</summary>
+        public static readonly string[] Types =
+        {
+            ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif",
+#if NETFRAMEWORK
+            ".tif", ".tiff", ".heic"
+#endif
+        };
+        public static bool IsImage(string file) => Types.Any(t => file.EndsWith(t, StringComparison.OrdinalIgnoreCase));
+        public static SignException Unreadable(Exception inner = null) =>
+            new SignException(L.T("No se puede leer esa imagen. Prueba con un PNG o un JPG.", "That image cannot be read. Try a PNG or a JPG."), inner);
+
+        public static Stamp FromBgra(byte[] px, int width, int height)
+        {
+            var s = new Stamp { Width = width, Height = height, Rgb = new byte[width * height * 3], Alpha = new byte[width * height] };
+            for (int i = 0, c = 0, a = 0; i < px.Length; i += 4)
+            {
+                s.Rgb[c++] = px[i + 2]; s.Rgb[c++] = px[i + 1]; s.Rgb[c++] = px[i];
+                s.Alpha[a++] = px[i + 3];
+            }
+            return s;
+        }
+
+        /// <summary>Phones store photos lying down plus an EXIF note (1 to 8) on how to turn them.</summary>
+        public static byte[] Upright(byte[] px, ref int width, ref int height, int orientation)
+        {
+            if (orientation < 2 || orientation > 8) return px;
+            int w = width, h = height, nw = orientation > 4 ? h : w, nh = orientation > 4 ? w : h;
+            var turned = new byte[px.Length];
+            for (int y = 0, to = 0; y < nh; y++)
+                for (int x = 0; x < nw; x++, to += 4)
+                {
+                    int sx = orientation > 4 ? y : x, sy = orientation > 4 ? x : y;
+                    if (orientation == 2 || orientation == 3 || orientation == 7 || orientation == 8) sx = w - 1 - sx;
+                    if (orientation == 3 || orientation == 4 || orientation == 6 || orientation == 7) sy = h - 1 - sy;
+                    Buffer.BlockCopy(px, (sy * w + sx) * 4, turned, to, 4);
+                }
+            width = nw; height = nh;
+            return turned;
+        }
     }
 
     /// <summary>Where the stamp goes, as fractions of the page as displayed (origin top-left).</summary>
@@ -44,7 +88,8 @@ namespace Rubrica
 
     public static class Signer
     {
-        /// <summary>Signs with PAdES baseline B as an incremental update: original bytes stay untouched.</summary>
+        /// <summary>Signs with PAdES baseline B as an incremental update: original bytes stay untouched.
+        /// Without a stamp, the visible signature is a text with the name, date and issuer.</summary>
         public static byte[] Sign(byte[] pdf, CertItem item, Stamp stamp, Placement at, IntPtr owner)
         {
             var cert = item.Cert;
@@ -72,11 +117,9 @@ namespace Rubrica
                         look.SignDate = now;
                         look.CertificationLevel = PdfSignatureAppearance.NOT_CERTIFIED;
                         var field = look.GetNewSigName();
-                        if (stamp != null)
-                        {
-                            look.SetVisibleSignature(ToPageRect(reader, at), at.Page, field);
-                            DrawStamp(look, stamp);
-                        }
+                        look.SetVisibleSignature(ToPageRect(reader, at), at.Page, field);
+                        if (stamp != null) DrawStamp(look, stamp);
+                        else new TextMark(cert, now).Draw(look.GetLayer(2));
                         int room = 12288 + chain.Sum(c => c.RawData.Length);
                         MakeSignature.SignExternalContainer(look, new CmsContainer(chain, key), room);
                         signed = output.ToArray();

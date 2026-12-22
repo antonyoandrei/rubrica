@@ -9,6 +9,7 @@ namespace Rubrica
     {
         static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rubrica");
         static readonly string Ini = Path.Combine(Dir, "ajustes.ini");
+        /// <summary>Copy of the signature image as it was chosen: despite its name it can be of any type.</summary>
         public static readonly string StampFile = Path.Combine(Dir, "firma.png");
         static readonly Dictionary<string, string> values = Read();
 
@@ -45,10 +46,10 @@ namespace Rubrica
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
         }
 
-        public static void SaveStamp(byte[] png)
+        public static void SaveStamp(byte[] image)
         {
             Directory.CreateDirectory(Dir);
-            File.WriteAllBytes(StampFile, png);
+            File.WriteAllBytes(StampFile, image);
         }
     }
 }

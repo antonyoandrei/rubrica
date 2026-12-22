@@ -7,7 +7,8 @@ Firma PDF con tu certificado digital en Windows y Linux. Gratis, sin Java, en es
 ![Rúbrica con un contrato de ejemplo listo para firmar](store/ficha/captura-1.png)
 
 - Firma PAdES (perfil B-B, SHA-256) con certificados RSA o ECC.
-- Coloca un PNG como firma visible. La transparencia se conserva y no se añade fondo, borde ni texto.
+- Coloca una imagen como firma visible: PNG, JPG, WebP, BMP o GIF, y en Windows también TIFF, y HEIC si Windows ya puede abrirlo. Si es transparente, se conserva así, sin fondo, borde ni texto.
+- Sin imagen, pone tu nombre, el emisor del certificado, la fecha y la hora.
 - Sustituye el original con el mismo nombre, o guarda una copia `_firmado`.
 - Conserva las firmas anteriores del documento.
 - Comprueba la firma antes de tocar el original.
@@ -48,7 +49,7 @@ La versión Linux se ha probado en Ubuntu 24.04.
 ## Uso
 
 1. Arrastra un PDF a la ventana.
-2. Elige el certificado y, si quieres, un PNG.
+2. Elige el certificado y, si quieres, una imagen de tu firma. Una foto en JPG lleva su fondo; para que no tape el documento, usa un PNG transparente.
 3. Ve a la página donde quieres firmar y arrastra la firma a su sitio.
 4. Pulsa **Firmar**.
 
