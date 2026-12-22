@@ -13,3 +13,8 @@ dist/
 *.pdf
 *.png
 ajustes.ini
+
+# Imágenes propias de la ficha de la Store
+!store/Assets/*.png
+!store/ficha/*.png
+*.msix

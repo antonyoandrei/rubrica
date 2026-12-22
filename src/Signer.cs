@@ -306,7 +306,7 @@ namespace Rubrica
         /// <summary>Owns the native handle; the framework's sealed handle type only borrows from it.</summary>
         sealed class OwnedHandle : SafeHandle
         {
-            public OwnedHandle(IntPtr h) : base(IntPtr.Zero, true) { SetHandle(h); }
+            public OwnedHandle(IntPtr h, bool mustFree) : base(IntPtr.Zero, mustFree) { SetHandle(h); }
             public override bool IsInvalid => handle == IntPtr.Zero;
             protected override bool ReleaseHandle() => NCryptFreeObject(handle) == 0;
         }
@@ -327,7 +327,7 @@ namespace Rubrica
                 {
                     if (spec == CngSpec)
                     {
-                        using (var owned = new OwnedHandle(handle))
+                        using (var owned = new OwnedHandle(handle, mustFree))
                         using (var safe = new Microsoft.Win32.SafeHandles.SafeNCryptKeyHandle(handle, owned))
                             result.cng = CngKey.Open(safe, CngKeyHandleOpenOptions.None);
                         if (owner != IntPtr.Zero) result.cng.ParentWindowHandle = owner;
