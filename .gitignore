@@ -1,0 +1,15 @@
+obj/
+bin/
+build/
+dist/
+.vs/
+*.user
+
+# Nunca subir certificados, firmas ni documentos
+*.p12
+*.pfx
+*.pem
+*.key
+*.pdf
+*.png
+ajustes.ini

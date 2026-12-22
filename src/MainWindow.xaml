@@ -1,0 +1,79 @@
+<Window x:Class="Rubrica.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Rúbrica" Icon="icon.ico"
+        Width="980" Height="760" MinWidth="700" MinHeight="560" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        UseLayoutRounding="True" AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" Activated="OnActivated" PreviewKeyDown="OnKey">
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="308"/></Grid.ColumnDefinitions>
+
+    <Grid Background="{DynamicResource Desk}" MouseWheel="OnWheel">
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="52"/></Grid.RowDefinitions>
+      <Grid x:Name="Desk" Margin="24,24,24,4" SizeChanged="OnDeskSize">
+        <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock Text="Arrastra aquí el PDF" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+          <Button Content="Elegir archivo" Margin="0,16,0,0" HorizontalAlignment="Center" Click="OnOpen"/>
+        </StackPanel>
+        <Canvas x:Name="Sheet" Background="White" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+          <Image x:Name="PageImage" Stretch="Fill"/>
+          <Grid x:Name="Mark" Focusable="True" Cursor="SizeAll" Background="Transparent" FocusVisualStyle="{x:Null}"
+                AutomationProperties.Name="Firma. Flechas para mover, más y menos para cambiar el tamaño"
+                MouseLeftButtonDown="OnMarkDown" MouseMove="OnMarkMove" MouseLeftButtonUp="OnMarkUp" LostMouseCapture="OnMarkLost" KeyDown="OnMarkKey">
+            <Image x:Name="MarkImage" Stretch="Fill"/>
+            <Rectangle x:Name="MarkFrame" Stroke="#1D45C4" StrokeThickness="1" StrokeDashArray="4 3"/>
+            <Border x:Name="Grip" Width="24" Height="24" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE">
+              <Rectangle Width="12" Height="12" Fill="#1D45C4" Stroke="White" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Canvas>
+      </Grid>
+      <StackPanel x:Name="Pager" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden">
+        <Button x:Name="Prev" Content="‹" Width="34" Padding="0" Click="OnPrev" AutomationProperties.Name="Página anterior"/>
+        <TextBlock x:Name="PageText" MinWidth="110" TextAlignment="Center" VerticalAlignment="Center"/>
+        <Button x:Name="Next" Content="›" Width="34" Padding="0" Click="OnNext" AutomationProperties.Name="Página siguiente"/>
+      </StackPanel>
+    </Grid>
+
+    <DockPanel Grid.Column="1" Margin="22,22,22,22">
+      <StackPanel DockPanel.Dock="Bottom">
+        <TextBlock x:Name="Status" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.LiveSetting="Assertive"/>
+        <Button x:Name="Reveal" Style="{StaticResource Link}" Content="Mostrar en la carpeta" Margin="0,-10,0,8" Click="OnReveal" Visibility="Collapsed"/>
+        <CheckBox x:Name="Replace" Content="Sustituir el original" IsChecked="True" Margin="0,0,0,14" Click="OnReplaceClick"/>
+        <Button x:Name="SignButton" Style="{StaticResource Primary}" Content="Firmar" Click="OnSign"/>
+      </StackPanel>
+
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel>
+        <TextBlock Text="Documento" FontWeight="SemiBold"/>
+        <TextBlock x:Name="FileText" Text="Ninguno" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="PriorText" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" Visibility="Collapsed"/>
+        <Button x:Name="OpenLink" Style="{StaticResource Link}" Content="Abrir PDF" Click="OnOpen"/>
+
+        <TextBlock Text="Certificado" FontWeight="SemiBold" Margin="0,18,0,6"/>
+        <ComboBox x:Name="CertBox" SelectionChanged="OnCert" AutomationProperties.Name="Certificado">
+          <ComboBox.ItemTemplate><DataTemplate>
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBlock x:Name="CertText" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <Button Style="{StaticResource Link}" Content="Importar .p12 o .pfx" Click="OnImport"/>
+
+        <TextBlock Text="Imagen de firma" FontWeight="SemiBold" Margin="0,18,0,6"/>
+        <Border x:Name="StampBox" Height="92" CornerRadius="6" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10">
+          <Grid>
+            <Image x:Name="StampImage" Stretch="Uniform" StretchDirection="DownOnly"/>
+            <TextBlock x:Name="StampNone" Text="Sin imagen: la firma será válida pero no se verá en la página" Foreground="#5C6370" FontSize="12"
+                       TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+          <Button x:Name="StampPick" Style="{StaticResource Link}" Content="Elegir PNG" Click="OnPickStamp"/>
+          <Button x:Name="StampDrop" Style="{StaticResource Link}" Content="Quitar" Margin="18,0,0,0" Click="OnDropStamp"/>
+        </StackPanel>
+      </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Window>

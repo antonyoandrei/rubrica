@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Rubrica</AssemblyName>
+    <RootNamespace>Rubrica</RootNamespace>
+    <AssemblyTitle>Rúbrica</AssemblyTitle>
+    <Description>Firma PDF con certificado digital</Description>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
+    <Company>Rúbrica</Company>
+    <Copyright>AGPL-3.0</Copyright>
+    <Optimize>true</Optimize>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="iTextSharp" Version="5.5.13.4" />
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.2" />
+    <Reference Include="System.Security" />
+    <Resource Include="icon.ico" />
+  </ItemGroup>
+  <!-- Libraries travel compressed inside the exe; App.xaml.cs loads them on first use. -->
+  <UsingTask TaskName="GZip" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup><Source Required="true" /><Target Required="true" /></ParameterGroup>
+    <Task><Using Namespace="System.IO" /><Using Namespace="System.IO.Compression" /><Code Type="Fragment" Language="cs">
+      using (var i = File.OpenRead(Source)) using (var o = File.Create(Target)) using (var z = new GZipStream(o, CompressionLevel.Optimal)) i.CopyTo(z);
+    </Code></Task>
+  </UsingTask>
+  <Target Name="EmbedLibraries" AfterTargets="ResolveAssemblyReferences" BeforeTargets="CoreCompile;PrepareResources">
+    <ItemGroup><Lib Include="@(ReferencePath)" Condition="'%(Filename)' == 'itextsharp' Or '%(Filename)' == 'BouncyCastle.Cryptography'" /></ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <GZip Source="%(Lib.FullPath)" Target="$(IntermediateOutputPath)%(Lib.Filename).gz" />
+    <ItemGroup><EmbeddedResource Include="@(Lib->'$(IntermediateOutputPath)%(Filename).gz')" LogicalName="%(Filename).gz" WithCulture="false" /></ItemGroup>
+  </Target>
+</Project>
