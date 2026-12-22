@@ -17,6 +17,14 @@ Sign PDFs with your digital certificate on Windows and Linux. Free, no Java, in 
 
 Only download the app from this repository's [Releases](https://github.com/antonyoandrei/rubrica/releases/latest). Each version lists the SHA-256 of its files.
 
+| System | File | Download | On disk |
+|---|---|---|---|
+| Windows | `Rubrica.exe` | 5.4 MB | 5.4 MB |
+| Ubuntu, Debian | `.deb` | 18.3 MB | 54 MB |
+| Other Linux distributions | `.tar.gz` | 23.9 MB | 54 MB |
+
+The Linux version is larger because it includes .NET and the PDF viewer, which Windows already has.
+
 ### Windows 10 and 11 (64-bit)
 
 Download `Rubrica.exe` and open it. There is nothing to install. To check the file:

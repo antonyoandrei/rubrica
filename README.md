@@ -17,6 +17,14 @@ Firma PDF con tu certificado digital en Windows y Linux. Gratis, sin Java, en es
 
 Descarga la app solo desde la sección [Releases](https://github.com/antonyoandrei/rubrica/releases/latest) de este repositorio. Cada versión incluye los SHA-256 de sus archivos.
 
+| Sistema | Archivo | Descarga | En disco |
+|---|---|---|---|
+| Windows | `Rubrica.exe` | 5,4 MB | 5,4 MB |
+| Ubuntu, Debian | `.deb` | 18,3 MB | 54 MB |
+| Otras distribuciones Linux | `.tar.gz` | 23,9 MB | 54 MB |
+
+La de Linux pesa más porque incluye .NET y el visor de PDF, que en Windows ya vienen con el sistema.
+
 ### Windows 10 y 11 (64 bits)
 
 Descarga `Rubrica.exe` y ábrelo. No necesita instalación. Para comprobar el archivo:
