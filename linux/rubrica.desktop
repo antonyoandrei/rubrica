@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Rúbrica
+GenericName=PDF signer
+GenericName[es]=Firma de PDF
+Comment=Sign PDFs with your digital certificate
+Comment[es]=Firma PDF con tu certificado digital
+Exec=rubrica %f
+Icon=rubrica
+StartupWMClass=rubrica
+Categories=Office;
+MimeType=application/pdf;
+Keywords=pdf;sign;signature;certificate;firma;certificado;

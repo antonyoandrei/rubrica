@@ -1,0 +1,93 @@
+# Rúbrica
+
+[Español](README.md)
+
+Sign PDFs with your digital certificate on Windows and Linux. No Java. In English and Spanish.
+
+- PAdES signatures (B-B profile, SHA-256) with RSA or ECC certificates.
+- Place a PNG as the visible signature. Its transparency is kept, with no added background, border or text.
+- Replaces the original under the same name, or saves a `_signed` copy.
+- Keeps the signatures the document already has.
+- Checks the new signature before touching the original.
+
+## Download
+
+Only download the app from this repository's [Releases](https://github.com/antonyoandrei/rubrica/releases/latest). Each version lists the SHA-256 of its files.
+
+### Windows 10 and 11 (64-bit)
+
+Download `Rubrica.exe` and open it. There is nothing to install. To check the file:
+
+```powershell
+Get-FileHash Rubrica.exe
+```
+
+### Linux (64-bit, x86-64)
+
+On Ubuntu 22.04, Debian 12 or later, download the `.deb` and install it:
+
+```bash
+sudo apt install ./rubrica_*_amd64.deb
+```
+
+It then appears in your applications menu. To remove it: `sudo apt remove rubrica`.
+
+On other glibc distributions, download the `.tar.gz` and run it without installing:
+
+```bash
+tar xf rubrica-*-linux-x64.tar.gz
+./rubrica-*/rubrica
+```
+
+It needs OpenSSL, fontconfig and the X11 libraries, which almost every desktop includes. On Wayland it runs through XWayland. Use `sha256sum` to check a file.
+
+The Linux version has been tested on Ubuntu 24.04.
+
+## Use
+
+1. Drop a PDF on the window.
+2. Choose the certificate and, if you want, a PNG.
+3. Go to the page you want to sign and drag the signature into place.
+4. Press **Sign**.
+
+Keyboard: `Ctrl+O` opens a file, `Page Up` and `Page Down` change page, the arrow keys move the signature, and `+` / `-` resize it.
+
+The app follows the system language. To change it, press **Español** or **English** at the bottom left.
+
+### Certificates
+
+- **Windows:** uses the certificates installed in Windows.
+- **Linux:** opens your `.p12` or `.pfx` file. It asks for the password each time you open the app and never saves it. It does not use smart cards or the certificates stored in Firefox or Chrome; if yours is in the browser, export it to `.p12` first.
+
+## Validity
+
+Legal validity depends on the certificate, not on the image. The app tells you whether it is qualified (eIDAS).
+
+It does not add timestamps or sign encrypted PDFs.
+
+## Privacy
+
+Documents never leave your computer. See the [privacy policy](PRIVACY.md#privacy-policy).
+
+## Build
+
+This repository is for downloading the app and reading its code. It does not accept contributions.
+
+Both versions build with the .NET 8 SDK. The Windows one, from Windows:
+
+```powershell
+dotnet build src -c Release -o build
+```
+
+The result is `build\Rubrica.exe`. The DLLs next to it are not needed.
+
+The Linux one, from any system. The second step creates the `.deb` and the `.tar.gz`, and needs `dpkg-deb`:
+
+```bash
+dotnet publish linux -c Release -o build-linux
+bash linux/empaquetar.sh build-linux dist
+```
+
+## License
+
+[AGPL-3.0](LICENSE.md), required by iTextSharp 5. The licenses of the bundled libraries are in [THIRD-PARTY.md](THIRD-PARTY.md).

@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using iTextSharp.text.pdf;
@@ -46,23 +45,24 @@ namespace Rubrica
     public static class Signer
     {
         /// <summary>Signs with PAdES baseline B as an incremental update: original bytes stay untouched.</summary>
-        public static byte[] Sign(byte[] pdf, X509Certificate2 cert, Stamp stamp, Placement at, IntPtr owner)
+        public static byte[] Sign(byte[] pdf, CertItem item, Stamp stamp, Placement at, IntPtr owner)
         {
+            var cert = item.Cert;
             var now = DateTime.Now;
             if (now < cert.NotBefore || now > cert.NotAfter)
-                throw new SignException("El certificado está caducado o todavía no es válido.");
+                throw new SignException(L.T("El certificado está caducado o todavía no es válido.", "The certificate has expired or is not valid yet."));
 
-            var chain = BuildChain(cert, true, out var revoked, out _);
-            if (revoked) throw new SignException("El certificado está revocado. La firma no sería válida.");
+            var chain = BuildChain(item, true, out var revoked, out _);
+            if (revoked) throw new SignException(L.T("El certificado está revocado. La firma no sería válida.", "The certificate has been revoked. The signature would not be valid."));
 
             byte[] signed;
-            using (var key = PrivateKey.Open(cert, owner))
+            using (var key = item.Open(owner))
             {
                 PdfReader reader = OpenReader(pdf);
                 try
                 {
                     if (reader.GetCertificationLevel() == PdfSignatureAppearance.CERTIFIED_NO_CHANGES_ALLOWED)
-                        throw new SignException("El autor certificó este PDF y no admite más firmas.");
+                        throw new SignException(L.T("El autor certificó este PDF y no admite más firmas.", "The author certified this PDF and it accepts no more signatures."));
 
                     using (var output = new MemoryStream(pdf.Length + 131072))
                     {
@@ -100,13 +100,13 @@ namespace Rubrica
             PdfReader reader;
             try { reader = new PdfReader(pdf); }
             catch (iTextSharp.text.exceptions.BadPasswordException e)
-            { throw new SignException("El PDF está protegido con contraseña. Quítasela antes de firmar.", e); }
+            { throw new SignException(L.T("El PDF está protegido con contraseña. Quítasela antes de firmar.", "The PDF is password-protected. Remove the password before signing."), e); }
             catch (IOException e)
-            { throw new SignException("El archivo no es un PDF válido o está dañado.", e); }
+            { throw new SignException(L.T("El archivo no es un PDF válido o está dañado.", "The file is not a valid PDF or is damaged."), e); }
             if (!reader.IsOpenedWithFullPermissions)
             {
                 reader.Close();
-                throw new SignException("El PDF tiene restringidos los cambios, así que no se puede firmar.");
+                throw new SignException(L.T("El PDF tiene restringidos los cambios, así que no se puede firmar.", "The PDF restricts changes, so it cannot be signed."));
             }
             return reader;
         }
@@ -140,14 +140,16 @@ namespace Rubrica
                 }
                 finally { reader.Close(); }
             }
-            if (!ok) throw new SignException("La comprobación de la firma ha fallado. No se ha tocado el original.");
+            if (!ok) throw new SignException(L.T("La comprobación de la firma ha fallado. No se ha tocado el original.", "The signature check failed. The original has not been touched."));
         }
 
         /// <summary>Certificate first, then intermediates. The root is left out: validators bring their own.</summary>
-        public static List<X509Certificate2> BuildChain(X509Certificate2 cert, bool online, out bool revoked, out bool trusted)
+        public static List<X509Certificate2> BuildChain(CertItem item, bool online, out bool revoked, out bool trusted)
         {
+            var cert = item.Cert;
             using (var chain = new X509Chain())
             {
+                foreach (var c in item.Extra) chain.ChainPolicy.ExtraStore.Add(c);
                 chain.ChainPolicy.RevocationMode = online ? X509RevocationMode.Online : X509RevocationMode.NoCheck;
                 chain.ChainPolicy.RevocationFlag = X509RevocationFlag.EndCertificateOnly;
                 chain.ChainPolicy.UrlRetrievalTimeout = TimeSpan.FromSeconds(5);
@@ -215,8 +217,8 @@ namespace Rubrica
         sealed class CmsContainer : IExternalSignatureContainer
         {
             readonly List<X509Certificate2> chain;
-            readonly PrivateKey key;
-            public CmsContainer(List<X509Certificate2> chain, PrivateKey key) { this.chain = chain; this.key = key; }
+            readonly ISigningKey key;
+            public CmsContainer(List<X509Certificate2> chain, ISigningKey key) { this.chain = chain; this.key = key; }
 
             public void ModifySigningDictionary(PdfDictionary d)
             {
@@ -262,8 +264,8 @@ namespace Rubrica
 
         sealed class KeySignatureFactory : ISignatureFactory
         {
-            readonly PrivateKey key;
-            public KeySignatureFactory(PrivateKey key) { this.key = key; }
+            readonly ISigningKey key;
+            public KeySignatureFactory(ISigningKey key) { this.key = key; }
             public object AlgorithmDetails => key.IsRsa
                 ? new AlgorithmIdentifier(PkcsObjectIdentifiers.Sha256WithRsaEncryption, DerNull.Instance)
                 : new AlgorithmIdentifier(X9ObjectIdentifiers.ECDsaWithSha256);
@@ -271,9 +273,9 @@ namespace Rubrica
 
             sealed class Calculator : IStreamCalculator<IBlockResult>
             {
-                readonly PrivateKey key;
+                readonly ISigningKey key;
                 readonly MemoryStream buffer = new MemoryStream();
-                public Calculator(PrivateKey key) { this.key = key; }
+                public Calculator(ISigningKey key) { this.key = key; }
                 public Stream Stream => buffer;
                 public IBlockResult GetResult() => new Result(key.Sign(buffer.ToArray()));
             }
@@ -284,96 +286,19 @@ namespace Rubrica
                 public Result(byte[] value) { this.value = value; }
                 public byte[] Collect() => value;
                 public int Collect(byte[] buf, int off) { value.CopyTo(buf, off); return value.Length; }
+#if !NETFRAMEWORK
+                public int Collect(Span<byte> output) { value.CopyTo(output); return value.Length; }
+#endif
                 public int GetMaxResultLength() => value.Length;
             }
         }
     }
 
-    /// <summary>Windows key handle. The key never leaves its store, card or token; Windows asks for any PIN.</summary>
-    sealed class PrivateKey : IDisposable
+    /// <summary>A private key that signs with SHA-256. It never leaves wherever it lives.</summary>
+    public interface ISigningKey : IDisposable
     {
-        const uint PreferCng = 0x20000, WithWindow = 0x80, CngSpec = 0xFFFFFFFF;
-
-        [DllImport("crypt32.dll", SetLastError = true)]
-        static extern bool CryptAcquireCertificatePrivateKey(IntPtr cert, uint flags, ref IntPtr window,
-            out IntPtr key, out uint spec, out bool mustFree);
-        [DllImport("advapi32.dll")]
-        static extern bool CryptReleaseContext(IntPtr provider, uint flags);
-
-        [DllImport("ncrypt.dll")]
-        static extern int NCryptFreeObject(IntPtr handle);
-
-        /// <summary>Owns the native handle; the framework's sealed handle type only borrows from it.</summary>
-        sealed class OwnedHandle : SafeHandle
-        {
-            public OwnedHandle(IntPtr h, bool mustFree) : base(IntPtr.Zero, mustFree) { SetHandle(h); }
-            public override bool IsInvalid => handle == IntPtr.Zero;
-            protected override bool ReleaseHandle() => NCryptFreeObject(handle) == 0;
-        }
-
-        RSA rsa;
-        ECDsa ec;
-        CngKey cng;
-        public bool IsRsa => rsa != null;
-
-        public static PrivateKey Open(X509Certificate2 cert, IntPtr owner)
-        {
-            var result = new PrivateKey();
-            try
-            {
-                // Asking for CNG lets keys imported under old providers sign with SHA-256 too.
-                if (CryptAcquireCertificatePrivateKey(cert.Handle, PreferCng | (owner == IntPtr.Zero ? 0 : WithWindow),
-                        ref owner, out var handle, out var spec, out var mustFree))
-                {
-                    if (spec == CngSpec)
-                    {
-                        using (var owned = new OwnedHandle(handle, mustFree))
-                        using (var safe = new Microsoft.Win32.SafeHandles.SafeNCryptKeyHandle(handle, owned))
-                            result.cng = CngKey.Open(safe, CngKeyHandleOpenOptions.None);
-                        if (owner != IntPtr.Zero) result.cng.ParentWindowHandle = owner;
-                        if (result.cng.AlgorithmGroup == CngAlgorithmGroup.Rsa) result.rsa = new RSACng(result.cng);
-                        else result.ec = new ECDsaCng(result.cng);
-                    }
-                    else if (mustFree) CryptReleaseContext(handle, 0);
-                }
-                if (result.rsa == null && result.ec == null)
-                {
-                    result.rsa = cert.GetRSAPrivateKey();
-                    if (result.rsa == null) result.ec = cert.GetECDsaPrivateKey();
-                }
-            }
-            catch (CryptographicException e) { result.Dispose(); throw Explain(e); }
-            if (result.rsa == null && result.ec == null)
-                throw new SignException("No se encuentra la clave privada del certificado. Si está en una tarjeta, comprueba que esté insertada.");
-            return result;
-        }
-
-        public byte[] Sign(byte[] data)
-        {
-            try
-            {
-                if (rsa != null) return rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-                var raw = ec.SignData(data, HashAlgorithmName.SHA256);
-                int half = raw.Length / 2;
-                return new DerSequence(
-                    new DerInteger(new Org.BouncyCastle.Math.BigInteger(1, raw, 0, half)),
-                    new DerInteger(new Org.BouncyCastle.Math.BigInteger(1, raw, half, half))).GetEncoded("DER");
-            }
-            catch (CryptographicException e) { throw Explain(e); }
-        }
-
-        static SignException Explain(CryptographicException e)
-        {
-            switch (unchecked((uint)e.HResult))
-            {
-                case 0x800704C7: case 0x8010006E: case 0x80090036:
-                    return new SignException("Has cancelado la firma.", e);
-                case 0x8010006B: return new SignException("PIN incorrecto.", e);
-                case 0x8010006C: return new SignException("La tarjeta está bloqueada por demasiados PIN incorrectos.", e);
-                default: return new SignException("Windows no ha podido usar el certificado: " + e.Message.Trim(), e);
-            }
-        }
-
-        public void Dispose() { rsa?.Dispose(); ec?.Dispose(); cng?.Dispose(); }
+        bool IsRsa { get; }
+        /// <summary>PKCS#1 v1.5 for RSA, DER sequence for ECDSA.</summary>
+        byte[] Sign(byte[] data);
     }
 }

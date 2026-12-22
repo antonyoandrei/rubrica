@@ -1,6 +1,7 @@
 obj/
 bin/
 build/
+build-linux/
 dist/
 .vs/
 *.user
@@ -18,3 +19,6 @@ ajustes.ini
 !store/Assets/*.png
 !store/ficha/*.png
 *.msix
+
+# Icono de la versión Linux
+!linux/rubrica.png

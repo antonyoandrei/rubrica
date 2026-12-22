@@ -1,12 +1,47 @@
 # Rúbrica
 
-Firma PDF con tu certificado digital en Windows. Un solo `.exe`, sin instalador ni Java.
+[English](README.en.md)
 
-- Firma PAdES (perfil B-B, SHA-256) con certificados RSA o ECC del almacén de Windows.
+Firma PDF con tu certificado digital en Windows y Linux. Sin Java, en español y en inglés.
+
+- Firma PAdES (perfil B-B, SHA-256) con certificados RSA o ECC.
 - Coloca un PNG como firma visible. La transparencia se conserva y no se añade fondo, borde ni texto.
 - Sustituye el original con el mismo nombre, o guarda una copia `_firmado`.
 - Conserva las firmas anteriores del documento.
 - Comprueba la firma antes de tocar el original.
+
+## Descarga
+
+Descarga la app solo desde la sección [Releases](https://github.com/antonyoandrei/rubrica/releases/latest) de este repositorio. Cada versión incluye los SHA-256 de sus archivos.
+
+### Windows 10 y 11 (64 bits)
+
+Descarga `Rubrica.exe` y ábrelo. No necesita instalación. Para comprobar el archivo:
+
+```powershell
+Get-FileHash Rubrica.exe
+```
+
+### Linux (64 bits, x86-64)
+
+En Ubuntu 22.04, Debian 12 o posteriores, descarga el `.deb` e instálalo:
+
+```bash
+sudo apt install ./rubrica_*_amd64.deb
+```
+
+Después aparece en el menú de aplicaciones. Para quitarla: `sudo apt remove rubrica`.
+
+En otras distribuciones con glibc, descarga el `.tar.gz` y ejecútalo sin instalar:
+
+```bash
+tar xf rubrica-*-linux-x64.tar.gz
+./rubrica-*/rubrica
+```
+
+Necesita OpenSSL, fontconfig y las bibliotecas de X11, que casi todos los escritorios incluyen. En Wayland funciona con XWayland. Para comprobar un archivo usa `sha256sum`.
+
+La versión Linux se ha probado en Ubuntu 24.04.
 
 ## Uso
 
@@ -17,6 +52,13 @@ Firma PDF con tu certificado digital en Windows. Un solo `.exe`, sin instalador 
 
 Con el teclado: `Ctrl+O` abre, `RePág` y `AvPág` cambian de página, las flechas mueven la firma y `+` / `-` cambian su tamaño.
 
+La app usa el idioma del sistema. Para cambiarlo, pulsa **English** o **Español** abajo a la izquierda.
+
+### Certificados
+
+- **Windows:** usa los certificados instalados en Windows.
+- **Linux:** abre tu archivo `.p12` o `.pfx`. La contraseña se pide cada vez que abres la app y no se guarda. No usa DNIe, tarjetas ni los certificados guardados en Firefox o Chrome; si el tuyo está en el navegador, expórtalo antes a `.p12`.
+
 ## Validez
 
 La validez legal depende del certificado, no de la imagen. La app indica si es cualificado (eIDAS).
@@ -26,28 +68,26 @@ No añade sello de tiempo ni firma PDF cifrados. No sustituye a AutoFirma en las
 
 ## Privacidad
 
-Los documentos no salen del equipo. Al firmar, Windows puede consultar al emisor si el certificado está revocado.
-Los ajustes y el PNG se guardan en `%APPDATA%\Rubrica`.
-
-## Descarga
-
-Descarga `Rubrica.exe` solo desde la sección **Releases** de este repositorio. Cada versión incluye su SHA-256; compruébalo con:
-
-```powershell
-Get-FileHash Rubrica.exe
-```
-
-Este repositorio es solo para descargar la app y consultar su código. No acepta contribuciones.
+Los documentos no salen del equipo. Más detalles en la [política de privacidad](PRIVACY.md).
 
 ## Compilar
 
-Requiere Windows 10 u 11 de 64 bits y el SDK de .NET 8. El ejecutable usa .NET Framework 4.8, incluido en Windows.
+Este repositorio es solo para descargar la app y consultar su código. No acepta contribuciones.
+
+Las dos versiones se compilan con el SDK de .NET 8. La de Windows, desde Windows:
 
 ```powershell
 dotnet build src -c Release -o build
 ```
 
 El resultado es `build\Rubrica.exe`. Las DLL que aparecen al lado no hacen falta.
+
+La de Linux, desde cualquier sistema. El segundo paso crea el `.deb` y el `.tar.gz`, y necesita `dpkg-deb`:
+
+```bash
+dotnet publish linux -c Release -o build-linux
+bash linux/empaquetar.sh build-linux dist
+```
 
 ## Licencia
 

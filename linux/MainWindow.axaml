@@ -1,0 +1,76 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:r="using:Rubrica"
+        x:Class="Rubrica.MainWindow" Title="Rúbrica" Icon="avares://rubrica/rubrica.png"
+        Width="980" Height="760" MinWidth="700" MinHeight="560" WindowStartupLocation="CenterScreen" DragDrop.AllowDrop="True">
+  <Grid ColumnDefinitions="*,308">
+    <Grid Background="{DynamicResource Desk}" RowDefinitions="*,52" PointerWheelChanged="OnWheel">
+      <Grid Name="Desk" Margin="24,24,24,4" SizeChanged="OnDeskSize">
+        <StackPanel Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock Text="{r:T 'Arrastra aquí el PDF','Drop the PDF here'}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+          <Button Content="{r:T 'Elegir archivo','Choose file'}" Margin="0,16,0,0" HorizontalAlignment="Center" Click="OnOpen"/>
+        </StackPanel>
+        <Canvas Name="Sheet" Background="White" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+          <Image Name="PageImage" Stretch="Fill"/>
+          <Grid Name="Mark" Focusable="True" Cursor="SizeAll" Background="Transparent" FocusAdorner="{x:Null}"
+                AutomationProperties.Name="{r:T 'Firma. Flechas para mover, más y menos para cambiar el tamaño','Signature. Arrows to move, plus and minus to resize'}"
+                PointerPressed="OnMarkDown" PointerMoved="OnMarkMove" PointerReleased="OnMarkUp" PointerCaptureLost="OnMarkLost" KeyDown="OnMarkKey">
+            <Image Name="MarkImage" Stretch="Fill"/>
+            <Rectangle Stroke="#1D45C4" StrokeThickness="1" StrokeDashArray="4,3"/>
+            <Border Name="Grip" Width="24" Height="24" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner">
+              <Rectangle Width="12" Height="12" Fill="#1D45C4" Stroke="White" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Canvas>
+      </Grid>
+      <StackPanel Name="Pager" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
+        <Button Name="Prev" Content="‹" Width="34" Padding="0" Click="OnPrev" AutomationProperties.Name="{r:T 'Página anterior','Previous page'}"/>
+        <TextBlock Name="PageText" MinWidth="110" TextAlignment="Center" VerticalAlignment="Center"/>
+        <Button Name="Next" Content="›" Width="34" Padding="0" Click="OnNext" AutomationProperties.Name="{r:T 'Página siguiente','Next page'}"/>
+      </StackPanel>
+      <Button Name="LanguageLink" Grid.Row="1" Classes="link" Content="{r:T 'English','Español'}" Margin="24,0,0,0" VerticalAlignment="Center" Click="OnLanguage"/>
+    </Grid>
+
+    <DockPanel Grid.Column="1" Margin="22">
+      <StackPanel DockPanel.Dock="Bottom">
+        <TextBlock Name="Status" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.LiveSetting="Assertive"/>
+        <Button Name="Reveal" Classes="link" Content="{r:T 'Abrir la carpeta','Open folder'}" Margin="0,-10,0,8" Click="OnReveal" IsVisible="False"/>
+        <CheckBox Name="Replace" Content="{r:T 'Sustituir el original','Replace the original'}" IsChecked="True" Margin="0,0,0,14" Click="OnReplaceClick"/>
+        <Button Name="SignButton" Classes="primary" Content="{r:T 'Firmar','Sign'}" Click="OnSign"/>
+      </StackPanel>
+
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <TextBlock Text="{r:T 'Documento','Document'}" FontWeight="SemiBold"/>
+        <TextBlock Name="FileText" Text="{r:T 'Ninguno','None'}" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Name="PriorText" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" IsVisible="False"/>
+        <Button Name="OpenLink" Classes="link" Content="{r:T 'Abrir PDF','Open PDF'}" Click="OnOpen"/>
+
+        <TextBlock Text="{r:T 'Certificado','Certificate'}" FontWeight="SemiBold" Margin="0,18,0,6"/>
+        <ComboBox Name="CertBox" SelectionChanged="OnCert" IsVisible="False" AutomationProperties.Name="{r:T 'Certificado','Certificate'}">
+          <ComboBox.ItemTemplate><DataTemplate x:DataType="r:CertItem">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DataTemplate></ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Name="Unlock" HorizontalAlignment="Stretch" Click="OnUnlock" IsVisible="False"/>
+        <TextBlock Name="CertText" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <Button Name="CertPick" Classes="link" Click="OnPickCert"/>
+
+        <TextBlock Text="{r:T 'Imagen de firma','Signature image'}" FontWeight="SemiBold" Margin="0,18,0,6"/>
+        <Border Height="92" CornerRadius="6" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10">
+          <Grid>
+            <Image Name="StampImage" Stretch="Uniform" StretchDirection="DownOnly"/>
+            <TextBlock Name="StampNone" Text="{r:T 'Sin imagen: la firma será válida pero no se verá en la página','No image: the signature will be valid but not visible on the page'}" Foreground="#5C6370" FontSize="12"
+                       TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+          <Button Name="StampPick" Classes="link" Content="{r:T 'Elegir PNG','Choose PNG'}" Click="OnPickStamp"/>
+          <Button Name="StampDrop" Classes="link" Content="{r:T 'Quitar','Remove'}" Margin="18,0,0,0" Click="OnDropStamp"/>
+        </StackPanel>
+      </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Window>

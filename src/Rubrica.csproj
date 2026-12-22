@@ -8,7 +8,7 @@
     <RootNamespace>Rubrica</RootNamespace>
     <AssemblyTitle>Rúbrica</AssemblyTitle>
     <Description>Firma PDF con certificado digital</Description>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>x64</PlatformTarget>
@@ -20,7 +20,7 @@
     <Company>Rúbrica</Company>
     <Copyright>AGPL-3.0</Copyright>
     <Optimize>true</Optimize>
-    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
     <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
   </PropertyGroup>

@@ -70,14 +70,14 @@ namespace Rubrica
                 path = file; bytes = data; stamped = time; view = pdf; page = 0; done = false; result = null;
                 FileText.Text = Path.GetFileName(file);
                 FileText.ToolTip = file;
-                PriorText.Text = prior == 1 ? "Ya tiene 1 firma, se conserva" : $"Ya tiene {prior} firmas, se conservan";
+                PriorText.Text = prior == 1 ? L.T("Ya tiene 1 firma, se conserva", "Already has 1 signature, which is kept") : L.T($"Ya tiene {prior} firmas, se conservan", $"Already has {prior} signatures, which are kept");
                 PriorText.Visibility = prior > 0 ? Visibility.Visible : Visibility.Collapsed;
                 Say("");
                 Refresh();
                 await Render();
             }
             catch (SignException e) { if (id == loadId) Say(e.Message, "Bad"); }
-            catch (Exception e) { if (id == loadId) Say("No se puede abrir ese PDF: " + e.Message.Trim(), "Bad"); }
+            catch (Exception e) { if (id == loadId) Say(L.T("No se puede abrir ese PDF: ", "Cannot open that PDF: ") + e.Message.Trim(), "Bad"); }
         }
 
         static async Task<WinPdf.PdfDocument> OpenView(byte[] data) =>
@@ -101,7 +101,7 @@ namespace Rubrica
                 using (var buffer = new MemoryStream())
                 {
                     try { await p.RenderToStreamAsync(buffer.AsRandomAccessStream(), options); }
-                    catch (Exception e) { if (id == renderId) Say("No se puede mostrar la página: " + e.Message.Trim(), "Bad"); return; }
+                    catch (Exception e) { if (id == renderId) Say(L.T("No se puede mostrar la página: ", "Cannot show the page: ") + e.Message.Trim(), "Bad"); return; }
                     if (id != renderId) return;
                     buffer.Position = 0;
                     PageImage.Source = Decode(buffer);
@@ -146,7 +146,7 @@ namespace Rubrica
         async void OnOpen(object s, RoutedEventArgs e) => await PickPdf();
         async Task PickPdf()
         {
-            var d = new OpenFileDialog { Filter = "PDF|*.pdf", Title = "Abrir PDF" };
+            var d = new OpenFileDialog { Filter = "PDF|*.pdf", Title = L.T("Abrir PDF", "Open PDF") };
             if (d.ShowDialog(this) == true) await Load(d.FileName);
         }
 
@@ -175,18 +175,30 @@ namespace Rubrica
             else if (e.Key == Key.PageUp) { e.Handled = true; Go(page - 1); }
         }
 
+        /// <summary>Texts are read when a window is built, so changing language builds a new one.</summary>
+        void OnLanguage(object s, RoutedEventArgs e)
+        {
+            if (busy) return;
+            SavePlace();
+            L.Switch();
+            var next = new MainWindow(result ?? path) { WindowStartupLocation = WindowStartupLocation.Manual, Left = Left, Top = Top, Width = Width, Height = Height };
+            Application.Current.MainWindow = next;
+            next.Show();
+            Close();
+        }
+
         // ---- Certificate ----
 
         void LoadCerts()
         {
-            var list = CertItem.Load();
+            var list = WindowsCerts.Load();
             var old = CertBox.ItemsSource as System.Collections.Generic.List<CertItem>;
             if (old != null && old.Select(c => c.Cert.Thumbprint).SequenceEqual(list.Select(c => c.Cert.Thumbprint))) return;
             var wanted = (CertBox.SelectedItem as CertItem)?.Cert.Thumbprint ?? Settings.Get("certificado");
             CertBox.ItemsSource = list;
             CertBox.SelectedItem = list.FirstOrDefault(c => c.Cert.Thumbprint == wanted) ?? list.FirstOrDefault();
             CertBox.Visibility = list.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (list.Count == 0) Note("No hay ningún certificado vigente en Windows.", "Bad");
+            if (list.Count == 0) Note(L.T("No hay ningún certificado vigente en Windows.", "There is no valid certificate in Windows."), "Bad");
         }
 
         void OnActivated(object s, EventArgs e) { if (!busy && IsLoaded) { LoadCerts(); Refresh(); } }
@@ -196,11 +208,11 @@ namespace Rubrica
             if (!(CertBox.SelectedItem is CertItem item)) return;
             Note(" ", "Muted");
             bool trusted = false;
-            await Task.Run(() => Signer.BuildChain(item.Cert, false, out _, out trusted));
+            await Task.Run(() => Signer.BuildChain(item, false, out _, out trusted));
             if (CertBox.SelectedItem != item) return;
-            if (!trusted) Note("Windows no reconoce a quien lo emitió. La firma puede no tener validez legal.", "Bad");
-            else if (CertItem.IsQualified(item.Cert)) Note("Cualificado (eIDAS)", "Good");
-            else Note("No es un certificado cualificado. Puede que no lo acepten en trámites oficiales.", "Muted");
+            if (!trusted) Note(L.T("Windows no reconoce a quien lo emitió. La firma puede no tener validez legal.", "Windows does not recognise its issuer. The signature may have no legal value."), "Bad");
+            else if (CertItem.IsQualified(item.Cert)) Note(L.T("Cualificado (eIDAS)", "Qualified (eIDAS)"), "Good");
+            else Note(L.T("No es un certificado cualificado. Puede que no lo acepten en trámites oficiales.", "Not a qualified certificate. Official procedures may not accept it."), "Muted");
         }
 
         void Note(string text, string brush)
@@ -211,18 +223,18 @@ namespace Rubrica
 
         void OnImport(object s, RoutedEventArgs e)
         {
-            var d = new OpenFileDialog { Filter = "Certificado|*.p12;*.pfx", Title = "Importar certificado" };
+            var d = new OpenFileDialog { Filter = L.T("Certificado|*.p12;*.pfx", "Certificate|*.p12;*.pfx"), Title = L.T("Importar certificado", "Import certificate") };
             if (d.ShowDialog(this) != true) return;
             // Windows' own wizard handles the password. The list refreshes when this window is active again.
             try { Process.Start(new ProcessStartInfo("rundll32.exe", "cryptext.dll,CryptExtAddPFX " + d.FileName) { UseShellExecute = false }); }
-            catch (Exception x) { Say("No se ha podido abrir el asistente de Windows: " + x.Message, "Bad"); }
+            catch (Exception x) { Say(L.T("No se ha podido abrir el asistente de Windows: ", "Could not open the Windows wizard: ") + x.Message, "Bad"); }
         }
 
         // ---- Signature image ----
 
         void OnPickStamp(object s, RoutedEventArgs e)
         {
-            var d = new OpenFileDialog { Filter = "PNG|*.png", Title = "Elegir imagen de firma" };
+            var d = new OpenFileDialog { Filter = "PNG|*.png", Title = L.T("Elegir imagen de firma", "Choose signature image") };
             if (d.ShowDialog(this) == true) UseStamp(d.FileName);
         }
 
@@ -235,7 +247,7 @@ namespace Rubrica
                 Settings.SaveStamp(png);
                 if (!done) Say("");
             }
-            catch (Exception e) { Say("No se puede usar esa imagen: " + e.Message.Trim(), "Bad"); }
+            catch (Exception e) { Say(L.T("No se puede usar esa imagen: ", "Cannot use that image: ") + e.Message.Trim(), "Bad"); }
             Refresh();
         }
 
@@ -351,28 +363,28 @@ namespace Rubrica
             busy = true;
             SavePlace();
             Refresh();
-            Say("Firmando…");
+            Say(L.T("Firmando…", "Signing…"));
             try
             {
                 if (!File.Exists(path) || File.GetLastWriteTimeUtc(path) != stamped)
-                    throw new SignException("El PDF ha cambiado en el disco desde que lo abriste. Vuelve a abrirlo para firmar la versión actual.");
+                    throw new SignException(L.T("El PDF ha cambiado en el disco desde que lo abriste. Vuelve a abrirlo para firmar la versión actual.", "The PDF has changed on disk since you opened it. Open it again to sign the current version."));
                 var target = Replace.IsChecked == true ? path : FileSwap.SignedName(path);
                 var place = new Placement { Page = page + 1, X = x, Y = y, W = w, H = MarkHeight(w) };
                 var source = bytes; var image = stamp;
                 var owner = new WindowInteropHelper(this).Handle;
                 var signed = await Task.Run(() =>
                 {
-                    var r = Signer.Sign(source, item.Cert, image, place, owner);
+                    var r = Signer.Sign(source, item, image, place, owner);
                     FileSwap.Write(target, r);
                     return r;
                 });
                 done = true;
                 result = target;
-                Say(target == path ? "Firmado. El original ya es el PDF firmado." : "Firmado como " + Path.GetFileName(target), "Good");
+                Say(target == path ? L.T("Firmado. El original ya es el PDF firmado.", "Signed. The original is now the signed PDF.") : L.T("Firmado como ", "Signed as ") + Path.GetFileName(target), "Good");
                 try { view = await OpenView(signed); bytes = null; } catch (Exception) { }
             }
             catch (SignException x) { Say(x.Message, "Bad"); }
-            catch (Exception x) { Say("No se ha podido firmar: " + x.Message.Trim(), "Bad"); }
+            catch (Exception x) { Say(L.T("No se ha podido firmar: ", "Could not sign: ") + x.Message.Trim(), "Bad"); }
             finally { busy = false; Refresh(); }
             if (done) { await Render(); SignButton.Focus(); }
         }
@@ -391,16 +403,16 @@ namespace Rubrica
             Empty.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
             Sheet.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             Pager.Visibility = open ? Visibility.Visible : Visibility.Hidden;
-            if (open) PageText.Text = $"Página {page + 1} de {view.PageCount}";
+            if (open) PageText.Text = L.T($"Página {page + 1} de {view.PageCount}", $"Page {page + 1} of {view.PageCount}");
             Prev.IsEnabled = open && page > 0 && !busy;
             Next.IsEnabled = open && page + 1 < view.PageCount && !busy;
             Mark.Visibility = open && stamp != null && !done ? Visibility.Visible : Visibility.Collapsed;
             StampNone.Visibility = stamp == null ? Visibility.Visible : Visibility.Collapsed;
-            StampPick.Content = stamp == null ? "Elegir PNG" : "Cambiar PNG";
+            StampPick.Content = stamp == null ? L.T("Elegir PNG", "Choose PNG") : L.T("Cambiar PNG", "Change PNG");
             StampDrop.Visibility = stamp == null ? Visibility.Collapsed : Visibility.Visible;
-            foreach (var c in new UIElement[] { CertBox, Replace, StampPick, StampDrop, OpenLink }) c.IsEnabled = !busy;
+            foreach (var c in new UIElement[] { CertBox, Replace, StampPick, StampDrop, OpenLink, LanguageLink }) c.IsEnabled = !busy;
             Reveal.Visibility = done ? Visibility.Visible : Visibility.Collapsed;
-            SignButton.Content = busy ? "Firmando…" : done ? "Abrir otro PDF" : "Firmar";
+            SignButton.Content = busy ? L.T("Firmando…", "Signing…") : done ? L.T("Abrir otro PDF", "Open another PDF") : L.T("Firmar", "Sign");
             SignButton.IsEnabled = !busy && (done || open && CertBox.SelectedItem != null);
             PlaceMark();
         }

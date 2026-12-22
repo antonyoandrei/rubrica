@@ -23,7 +23,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 - **Privacidad:** responde que **sí** accede a información personal y pon la URL pública de `PRIVACY.md`.
 - **Contacto de soporte:** un correo que no te importe hacer público.
 - **Clasificación por edades:** responde el cuestionario. La app no tiene contenido, compras ni comunicación entre usuarios.
-- **Idioma:** español (España).
+- **Idiomas:** español (España) e inglés (Estados Unidos).
 
 **Por qué necesita `runFullTrust`** (Opciones de envío):
 
@@ -33,9 +33,10 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 > To test signing, you need a certificate with a private key in the current user's Personal store. A self-signed test certificate works:
 > New-SelfSignedCertificate -Subject "CN=Test" -CertStoreLocation Cert:\CurrentUser\My -KeyUsage DigitalSignature,NonRepudiation -TextExtension "2.5.29.37={text}1.3.6.1.5.5.7.3.4"
-> Open a PDF, choose the certificate, optionally choose a PNG, and press "Firmar". With a self-signed certificate the app warns that the issuer is not recognized; this is expected. By default the original file is replaced with the signed one; turn off "Sustituir el original" to keep a copy.
+> The app follows the system language; the link at the bottom left switches between English and Spanish.
+> Open a PDF, choose the certificate, optionally choose a PNG, and press "Sign". With a self-signed certificate the app warns that the issuer is not recognized; this is expected. By default the original file is replaced with the signed one; turn off "Replace the original" to keep a copy.
 
-## 4. Ficha
+## 4. Ficha en español
 
 **Descripción breve**
 
@@ -62,10 +63,44 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 - Conserva las firmas anteriores del documento
 - Mantiene el nombre del archivo
 - Tema claro y oscuro
+- En español y en inglés
 
 **Palabras clave:** firmar pdf, firma digital, certificado digital, firma electrónica, pades
 
 **Imágenes:** `ficha\captura-1.png`, `captura-2.png`, `captura-3.png` y el icono `ficha\icono-300.png`. Las capturas usan datos ficticios.
+
+## 5. Ficha en inglés
+
+**Short description**
+
+> Sign PDFs with your digital certificate. No Java needed.
+
+**Description**
+
+> Sign PDF documents with the digital certificate you already have in Windows.
+>
+> Drop the PDF, choose your certificate and place your signature image where you want it. The PNG keeps its transparency, with no added background or text. You can also sign without an image.
+>
+> The app replaces the original with the signed PDF, under the same name, or saves a separate copy. It checks the signature before touching the file.
+>
+> Your documents never leave your computer.
+>
+> Signatures use the PAdES format. Their legal validity depends on your certificate, and the app tells you whether it is qualified (eIDAS). It does not sign encrypted PDFs or add timestamps. Rúbrica is an independent app, not affiliated with any public body or certification authority.
+>
+> Open source under the AGPL-3.0 license.
+
+**Features**
+
+- RSA and ECC certificates installed in Windows
+- Visible signature from a transparent PNG
+- Keeps the signatures the document already has
+- Keeps the file name
+- Light and dark themes
+- In English and Spanish
+
+**Keywords:** sign pdf, digital signature, digital certificate, electronic signature, pades
+
+**Imágenes:** `ficha\captura-en-1.png`, `captura-en-2.png`, `captura-en-3.png` y el mismo icono.
 
 ## Antes de enviar
 
