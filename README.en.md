@@ -15,7 +15,9 @@ Sign PDFs with your digital certificate on Windows and Linux. Free, no Java, in 
 
 ## Download
 
-Only download the app from this repository's [Releases](https://github.com/antonyoandrei/rubrica/releases/latest). Each version lists the SHA-256 of its files.
+On Windows, the easiest way is to install it from [Microsoft Store](https://apps.microsoft.com/detail/9PJNLKHWCZXZ): there is no unknown publisher warning, and the Store keeps it up to date.
+
+You can also download it from this repository's [Releases](https://github.com/antonyoandrei/rubrica/releases/latest). Each version lists the SHA-256 of its files. Do not download it from anywhere else.
 
 | System | File | Download | On disk |
 |---|---|---|---|
@@ -27,7 +29,7 @@ The Linux version is larger because it includes .NET and the PDF viewer, which W
 
 ### Windows 10 and 11 (64-bit)
 
-Download `Rubrica.exe` and open it. There is nothing to install. To check the file:
+Install it from [Microsoft Store](https://apps.microsoft.com/detail/9PJNLKHWCZXZ), or download `Rubrica.exe` and open it. The `.exe` needs no installation. To check the file:
 
 ```powershell
 Get-FileHash Rubrica.exe

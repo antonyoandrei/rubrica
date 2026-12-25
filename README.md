@@ -15,7 +15,9 @@ Firma PDF con tu certificado digital en Windows y Linux. Gratis, sin Java, en es
 
 ## Descarga
 
-Descarga la app solo desde la sección [Releases](https://github.com/antonyoandrei/rubrica/releases/latest) de este repositorio. Cada versión incluye los SHA-256 de sus archivos.
+En Windows, lo más cómodo es instalarla desde [Microsoft Store](https://apps.microsoft.com/detail/9PJNLKHWCZXZ): no sale el aviso de editor desconocido y se actualiza con la Store.
+
+También puedes descargarla de la sección [Releases](https://github.com/antonyoandrei/rubrica/releases/latest) de este repositorio. Cada versión incluye los SHA-256 de sus archivos. No la descargues de otros sitios.
 
 | Sistema | Archivo | Descarga | En disco |
 |---|---|---|---|
@@ -27,7 +29,7 @@ La de Linux pesa más porque incluye .NET y el visor de PDF, que en Windows ya v
 
 ### Windows 10 y 11 (64 bits)
 
-Descarga `Rubrica.exe` y ábrelo. No necesita instalación. Para comprobar el archivo:
+Instálala desde [Microsoft Store](https://apps.microsoft.com/detail/9PJNLKHWCZXZ), o descarga `Rubrica.exe` y ábrelo. El `.exe` no necesita instalación. Para comprobar el archivo:
 
 ```powershell
 Get-FileHash Rubrica.exe
