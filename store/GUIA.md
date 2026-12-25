@@ -67,7 +67,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 **Palabras clave:** firmar pdf, firma digital, certificado digital, firma electrónica, pades
 
-**Imágenes:** `ficha\captura-1.png`, `captura-2.png`, `captura-3.png`, `captura-4.png` (firma sin imagen) y el icono `ficha\icono-300.png`. Las capturas usan datos ficticios.
+**Imágenes:** `ficha\captura-1.png`, `captura-2.png`, `captura-3.png`, `captura-4.png` (firma sin imagen) y el icono `ficha\icono-300.png`. Las capturas usan datos ficticios. En los logotipos, `poster-1440x2160.png` y `caja-2160.png`; en la imagen de Windows 16:9, `portada-1920x1080.png`.
 
 ## 5. Ficha en inglés
 
@@ -100,7 +100,7 @@ Si reservaste otro nombre, añade `-DisplayName "Rúbrica: firma PDF"`. Sube el 
 
 **Keywords:** sign pdf, digital signature, digital certificate, electronic signature, pades
 
-**Imágenes:** `ficha\captura-en-1.png`, `captura-en-2.png`, `captura-en-3.png`, `captura-en-4.png` y el mismo icono.
+**Imágenes:** `ficha\captura-en-1.png`, `captura-en-2.png`, `captura-en-3.png`, `captura-en-4.png` y las mismas imágenes de marca.
 
 ## Antes de enviar
 

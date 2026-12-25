@@ -1,3 +1,5 @@
+<img src="store/ficha/icono.svg" width="96" alt="">
+
 # Rúbrica
 
 [Español](README.md)
