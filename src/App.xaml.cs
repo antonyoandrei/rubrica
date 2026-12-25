@@ -40,8 +40,28 @@ namespace Rubrica
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            Dark = WindowsIsDark();
+            Paint();
+            new MainWindow(e.Args.FirstOrDefault()).Show();
+        }
+
+        static bool WindowsIsDark()
+        {
             using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
-                Dark = k?.GetValue("AppsUseLightTheme") is int light && light == 0;
+                return k?.GetValue("AppsUseLightTheme") is int light && light == 0;
+        }
+
+        /// <summary>True when Windows changed theme since the last look.</summary>
+        public static bool ThemeChanged()
+        {
+            bool now = WindowsIsDark();
+            if (now == Dark) return false;
+            Dark = now;
+            return true;
+        }
+
+        public void Paint()
+        {
             Set("Panel", "#FFFFFF", "#1E2024");
             Set("Desk", "#E9ECF0", "#141518");
             Set("Field", "#FFFFFF", "#292C31");
@@ -52,7 +72,6 @@ namespace Rubrica
             Set("OnAccent", "#FFFFFF", "#0D1533");
             Set("Bad", "#B3261E", "#FF9C94");
             Set("Good", "#17693A", "#7FD6A0");
-            new MainWindow(e.Args.FirstOrDefault()).Show();
         }
 
         void Set(string key, string light, string dark)

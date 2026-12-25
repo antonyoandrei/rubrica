@@ -33,8 +33,11 @@ namespace Rubrica
         ImageSource stampImage;
         double x, y, w; // fractions of the displayed page
         bool busy, done;
+        bool inking; // the mark stays on screen while the signature is drawn
+        object marked; // what the mark shows: the image, or whose text
         string result;
         readonly DispatcherTimer resize = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+        readonly DispatcherTimer away = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
 
         public MainWindow(string file)
         {
@@ -42,6 +45,7 @@ namespace Rubrica
             x = Settings.Get("x", .62); y = Settings.Get("y", .82); w = Settings.Get("w", .28);
             Replace.IsChecked = Settings.Get("sustituir") != "no";
             resize.Tick += async (s, e) => { resize.Stop(); await Render(); };
+            away.Tick += (s, e) => Hint(null);
             LoadCerts();
             if (File.Exists(Settings.StampFile))
                 try { ShowStamp(File.ReadAllBytes(Settings.StampFile)); } catch (Exception) { }
@@ -49,11 +53,25 @@ namespace Rubrica
             ShowUpdate();
             SourceInitialized += (s, e) =>
             {
-                int dark = App.Dark ? 1 : 0;
-                DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, 4);
+                TitleBar();
+                HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(OnMessage);
             };
             Loaded += async (s, e) => { if (file != null) await Load(file); };
             Closing += (s, e) => { if (busy) e.Cancel = true; else SavePlace(); };
+        }
+
+        void TitleBar()
+        {
+            int dark = App.Dark ? 1 : 0;
+            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, 4);
+        }
+
+        IntPtr OnMessage(IntPtr window, int message, IntPtr w, IntPtr l, ref bool handled)
+        {
+            const int SettingChange = 0x1A;
+            if (message == SettingChange && l != IntPtr.Zero && Marshal.PtrToStringUni(l) == "ImmersiveColorSet" && App.ThemeChanged())
+                Dispatcher.BeginInvoke(new Action(() => Motion.Curtain(Root, () => { ((App)Application.Current).Paint(); TitleBar(); })));
+            return IntPtr.Zero;
         }
 
         // ---- Update ----
@@ -65,7 +83,7 @@ namespace Rubrica
             UpdateLink.Content = Updater.Next == Updater.Step.Restart ? L.T($"Reiniciar con la versión {Updater.Found}", $"Restart with version {Updater.Found}")
                 : Updater.Next == Updater.Step.Install ? L.T($"Instalar la versión {Updater.Found}", $"Install version {Updater.Found}")
                 : L.T($"Descargar la versión {Updater.Found}", $"Download version {Updater.Found}");
-            UpdateLink.Visibility = Visibility.Visible;
+            Motion.Fade(UpdateLink, true);
         }
 
         void OnUpdate(object s, RoutedEventArgs e)
@@ -78,7 +96,8 @@ namespace Rubrica
 
         // ---- Document ----
 
-        async Task Load(string file)
+        /// <param name="from">Where the file was dropped, from the centre of the page. The page grows from there.</param>
+        async Task Load(string file, Vector? from = null)
         {
             if (busy) return;
             int id = ++loadId;
@@ -90,14 +109,22 @@ namespace Rubrica
                 int prior = await Task.Run(() => Signer.CountSignatures(data));
                 var pdf = await OpenView(data);
                 if (id != loadId) return;
-                path = file; bytes = data; stamped = time; view = pdf; page = 0; done = false; result = null;
+                path = file; bytes = data; stamped = time; view = pdf; page = 0; done = inking = false; result = null;
                 FileText.Text = Path.GetFileName(file);
+                Motion.Enter(FileText, 0, 7, 1, 260);
                 FileText.ToolTip = file;
                 PriorText.Text = prior == 1 ? L.T("Ya tiene 1 firma, se conserva", "Already has 1 signature, which is kept") : L.T($"Ya tiene {prior} firmas, se conservan", $"Already has {prior} signatures, which are kept");
-                PriorText.Visibility = prior > 0 ? Visibility.Visible : Visibility.Collapsed;
+                Motion.Fold(PriorText, prior > 0);
                 Say("");
+                var old = PageImage.Source;
+                await Render(() =>
+                {
+                    Motion.Ghost(Desk, 0, PageImage, old, 0, .96, 260);
+                    Refresh();
+                    if (from is Vector v) Motion.Enter(Sheet, v.X, v.Y, .25, 480);
+                    else Motion.Enter(Sheet, 0, 30, .96, 420);
+                });
                 Refresh();
-                await Render();
             }
             catch (SignException e) { if (id == loadId) Say(e.Message, "Bad"); }
             catch (Exception e) { if (id == loadId) Say(L.T("No se puede abrir ese PDF: ", "Cannot open that PDF: ") + e.Message.Trim(), "Bad"); }
@@ -106,19 +133,20 @@ namespace Rubrica
         static async Task<WinPdf.PdfDocument> OpenView(byte[] data) =>
             await WinPdf.PdfDocument.LoadFromStreamAsync(new MemoryStream(data, false).AsRandomAccessStream());
 
-        async Task Render()
+        /// <param name="shown">Runs when the new picture is already in place.</param>
+        async Task Render(Action shown = null)
         {
             if (view == null) return;
             int id = ++renderId;
             using (var p = view.GetPage((uint)page))
             {
-                pageW = p.Size.Width; pageH = p.Size.Height;
-                Arrange();
+                double newW = p.Size.Width, newH = p.Size.Height;
+                var size = Fit(newW, newH);
                 double dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
                 var options = new WinPdf.PdfPageRenderOptions
                 {
-                    DestinationWidth = (uint)Math.Max(1, Math.Round(Sheet.Width * dpi)),
-                    DestinationHeight = (uint)Math.Max(1, Math.Round(Sheet.Height * dpi)),
+                    DestinationWidth = (uint)Math.Max(1, Math.Round(size.Width * dpi)),
+                    DestinationHeight = (uint)Math.Max(1, Math.Round(size.Height * dpi)),
                     BitmapEncoderId = Windows.Graphics.Imaging.BitmapEncoder.BmpEncoderId
                 };
                 using (var buffer = new MemoryStream())
@@ -127,7 +155,11 @@ namespace Rubrica
                     catch (Exception e) { if (id == renderId) Say(L.T("No se puede mostrar la página: ", "Cannot show the page: ") + e.Message.Trim(), "Bad"); return; }
                     if (id != renderId) return;
                     buffer.Position = 0;
-                    PageImage.Source = Decode(buffer);
+                    var picture = Decode(buffer);
+                    pageW = newW; pageH = newH;
+                    Arrange();
+                    PageImage.Source = picture;
+                    shown?.Invoke();
                 }
             }
         }
@@ -139,12 +171,18 @@ namespace Rubrica
             return frame;
         }
 
+        Size Fit(double width, double height)
+        {
+            double k = Math.Max(.01, Math.Min(Desk.ActualWidth / width, Desk.ActualHeight / height));
+            return new Size(Math.Max(1, width * k), Math.Max(1, height * k));
+        }
+
         void Arrange()
         {
             if (view == null || Desk.ActualWidth < 10 || Desk.ActualHeight < 10) return;
-            double k = Math.Min(Desk.ActualWidth / pageW, Desk.ActualHeight / pageH);
-            Sheet.Width = PageImage.Width = Math.Max(1, pageW * k);
-            Sheet.Height = PageImage.Height = Math.Max(1, pageH * k);
+            var size = Fit(pageW, pageH);
+            Sheet.Width = PageImage.Width = size.Width;
+            Sheet.Height = PageImage.Height = size.Height;
             PlaceMark();
         }
 
@@ -158,9 +196,16 @@ namespace Rubrica
         async void Go(int to)
         {
             if (view == null || busy || to < 0 || to >= view.PageCount || to == page) return;
+            int way = Math.Sign(to - page);
             page = to;
+            inking = false;
             Refresh();
-            await Render();
+            var old = PageImage.Source;
+            await Render(() =>
+            {
+                Motion.Ghost(Sheet, 0, PageImage, old, -40 * way, 1, 280);
+                Motion.Enter(PageImage, 40 * way, 0, 1, 280);
+            });
         }
         void OnPrev(object s, RoutedEventArgs e) => Go(page - 1);
         void OnNext(object s, RoutedEventArgs e) => Go(page + 1);
@@ -179,16 +224,33 @@ namespace Rubrica
 
         void OnDragOver(object s, DragEventArgs e)
         {
-            e.Effects = !busy && Dropped(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
+            var file = busy ? null : Dropped(e);
+            e.Effects = file != null ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
+            Hint(file == null ? null : Stamp.IsImage(file) ? L.T("Suelta la imagen de firma", "Drop the signature image") : L.T("Suelta el PDF", "Drop the PDF"));
+        }
+
+        // Moving between controls also raises this: the hint goes if nothing is over the window right after.
+        void OnDragLeave(object s, DragEventArgs e) => away.Start();
+
+        string hint;
+        void Hint(string text)
+        {
+            away.Stop();
+            if (text == hint) return;
+            if (text != null) DropText.Text = text;
+            hint = text;
+            Motion.Rest(DropHint, text != null ? 1 : 1.03, text != null ? 1 : 0);
+            Motion.Rest(Desk, text != null ? .95 : 1, text == null ? 1 : view != null ? .5 : 0);
         }
 
         async void OnDrop(object s, DragEventArgs e)
         {
+            Hint(null);
             var file = Dropped(e);
             if (file == null || busy) return;
             if (Stamp.IsImage(file)) UseStamp(file);
-            else await Load(file);
+            else await Load(file, e.GetPosition(Desk) - new Point(Desk.ActualWidth / 2, Desk.ActualHeight / 2));
         }
 
         async void OnKey(object s, KeyEventArgs e)
@@ -241,6 +303,7 @@ namespace Rubrica
 
         void Note(string text, string brush)
         {
+            if (CertText.Text != text && text.Trim() != "") Motion.Enter(CertText, 0, 5, 1, 260);
             CertText.Text = text;
             CertText.SetResourceReference(TextBlock.ForegroundProperty, brush);
         }
@@ -296,7 +359,14 @@ namespace Rubrica
             image = BitmapSource.Create(pw, ph, 96, 96, PixelFormats.Bgra32, null, px, pw * 4);
             image.Freeze();
             stamp = Stamp.FromBgra(px, pw, ph);
+            ShowStampImage(image);
+        }
+
+        void ShowStampImage(ImageSource image)
+        {
+            Motion.Ghost(StampBox, 0, StampImage, StampImage.Source, 0, .92, 260);
             StampImage.Source = stampImage = image;
+            if (image != null) Motion.Enter(StampImage, 0, 0, .92, 320);
         }
 
         /// <summary>The same lines the PDF will carry, in the same places.</summary>
@@ -319,7 +389,7 @@ namespace Rubrica
         void OnDropStamp(object s, RoutedEventArgs e)
         {
             stamp = null;
-            StampImage.Source = stampImage = null;
+            ShowStampImage(null);
             try { File.Delete(Settings.StampFile); } catch (Exception) { }
             Refresh();
             StampPick.Focus();
@@ -347,7 +417,7 @@ namespace Rubrica
 
         void OnMarkDown(object s, MouseButtonEventArgs e)
         {
-            if (busy) return;
+            if (busy || done) return;
             Mark.Focus();
             from = e.GetPosition(Sheet); x0 = x; y0 = y; w0 = w;
             sizing = e.OriginalSource == Grip;
@@ -374,7 +444,7 @@ namespace Rubrica
 
         void OnMarkKey(object s, KeyEventArgs e)
         {
-            if (busy) return;
+            if (busy || done) return;
             double step = Keyboard.Modifiers == ModifierKeys.Shift ? .05 : .005;
             switch (e.Key)
             {
@@ -431,14 +501,22 @@ namespace Rubrica
             }
             catch (SignException x) { Say(x.Message, "Bad"); }
             catch (Exception x) { Say(L.T("No se ha podido firmar: ", "Could not sign: ") + x.Message.Trim(), "Bad"); }
-            finally { busy = false; Refresh(); }
-            if (done) { await Render(); SignButton.Focus(); }
+            finally { busy = false; inking = done; Refresh(); }
+            if (!done) return;
+            SignButton.Focus();
+            // The signature is drawn over the page; then the signed page, which carries it in the same place, takes over.
+            int id = loadId;
+            await Motion.Ink(MarkImage);
+            if (id != loadId || !inking) return;
+            await Render(() => { inking = false; Refresh(); });
+            if (id == loadId && inking) { inking = false; Refresh(); }
         }
 
         void OnReveal(object s, RoutedEventArgs e) => Process.Start("explorer.exe", "/select,\"" + result + "\"");
 
         void Say(string text, string brush = "Ink")
         {
+            if (Status.Text != text && text != "") Motion.Enter(Status, 0, 7, 1, 260);
             Status.Text = text;
             Status.SetResourceReference(TextBlock.ForegroundProperty, brush);
         }
@@ -446,23 +524,32 @@ namespace Rubrica
         void Refresh()
         {
             bool open = view != null;
-            Empty.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+            Motion.Fade(Empty, !open);
             Sheet.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            Pager.Visibility = open ? Visibility.Visible : Visibility.Hidden;
+            Motion.Fade(Pager, open, Visibility.Hidden);
             if (open) PageText.Text = L.T($"Página {page + 1} de {view.PageCount}", $"Page {page + 1} of {view.PageCount}");
             Prev.IsEnabled = open && page > 0 && !busy;
             Next.IsEnabled = open && page + 1 < view.PageCount && !busy;
             text = stamp == null && CertBox.SelectedItem is CertItem c0 ? new TextMark(c0.Cert, DateTime.Now) : null;
+            var before = MarkImage.Source;
+            double height = Mark.ActualHeight;
+            object now = stamp != null ? stampImage : (object)(CertBox.SelectedItem as CertItem)?.Cert.Thumbprint;
+            bool swap = !Equals(now, marked) && Mark.IsVisible;
+            marked = now;
             MarkImage.Source = stamp != null ? stampImage : text != null ? Picture(text) : null;
-            Mark.Visibility = open && Shape > 0 && !done ? Visibility.Visible : Visibility.Collapsed;
-            StampNone.Visibility = stamp == null ? Visibility.Visible : Visibility.Collapsed;
-            StampPick.Content = stamp == null ? L.T("Elegir imagen", "Choose image") : L.T("Cambiar imagen", "Change image");
-            StampDrop.Visibility = stamp == null ? Visibility.Collapsed : Visibility.Visible;
+            Mark.Visibility = open && Shape > 0 && (!done || inking) ? Visibility.Visible : Visibility.Collapsed;
+            Motion.Fade(MarkFrame, !done);
+            Motion.Fade(Grip, !done);
+            Motion.Fade(StampNone, stamp == null);
+            Motion.Label(StampPick, stamp == null ? L.T("Elegir imagen", "Choose image") : L.T("Cambiar imagen", "Change image"));
+            Motion.Fade(StampDrop, stamp != null);
             foreach (var c in new UIElement[] { CertBox, Replace, StampPick, StampDrop, OpenLink, LanguageLink, UpdateLink }) c.IsEnabled = !busy;
-            Reveal.Visibility = done ? Visibility.Visible : Visibility.Collapsed;
-            SignButton.Content = busy ? L.T("Firmando…", "Signing…") : done ? L.T("Abrir otro PDF", "Open another PDF") : L.T("Firmar", "Sign");
+            Motion.Fold(Reveal, done);
+            Motion.Label(SignButton, busy ? L.T("Firmando…", "Signing…") : done ? L.T("Abrir otro PDF", "Open another PDF") : L.T("Firmar", "Sign"));
             SignButton.IsEnabled = !busy && (done || open && CertBox.SelectedItem != null);
+            if (swap) Motion.Ghost(Mark, 0, MarkImage, before, 0, .94, 260);
             PlaceMark();
+            if (swap) { Motion.Enter(MarkImage, 0, 0, .94, 320); Motion.Height(Mark, height); }
         }
     }
 }

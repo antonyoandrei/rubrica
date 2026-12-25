@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:r="using:Rubrica"
         x:Class="Rubrica.MainWindow" Title="Rúbrica" Icon="avares://rubrica/rubrica.png"
         Width="980" Height="760" MinWidth="700" MinHeight="560" WindowStartupLocation="CenterScreen" DragDrop.AllowDrop="True">
-  <Grid ColumnDefinitions="*,308">
+  <Grid Name="Root" Background="{DynamicResource Panel}" ColumnDefinitions="*,308">
     <Grid Background="{DynamicResource Desk}" RowDefinitions="*,52" PointerWheelChanged="OnWheel">
       <Grid Name="Desk" Margin="24,24,24,4" SizeChanged="OnDeskSize">
         <StackPanel Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -14,12 +14,18 @@
                 AutomationProperties.Name="{r:T 'Firma. Flechas para mover, más y menos para cambiar el tamaño','Signature. Arrows to move, plus and minus to resize'}"
                 PointerPressed="OnMarkDown" PointerMoved="OnMarkMove" PointerReleased="OnMarkUp" PointerCaptureLost="OnMarkLost" KeyDown="OnMarkKey">
             <Image Name="MarkImage" Stretch="Fill"/>
-            <Rectangle Stroke="#1D45C4" StrokeThickness="1" StrokeDashArray="4,3"/>
+            <Rectangle Name="MarkFrame" Stroke="#1D45C4" StrokeThickness="1" StrokeDashArray="4,3"/>
             <Border Name="Grip" Width="24" Height="24" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner">
               <Rectangle Width="12" Height="12" Fill="#1D45C4" Stroke="White" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
             </Border>
           </Grid>
         </Canvas>
+      </Grid>
+      <Grid Name="DropHint" Margin="12,12,12,0" IsHitTestVisible="False" Opacity="0">
+        <Rectangle RadiusX="12" RadiusY="12" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="5,4"/>
+        <Border Background="{DynamicResource Accent}" CornerRadius="8" Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock Text="{r:T 'Suelta el archivo','Drop the file'}" Foreground="{DynamicResource OnAccent}" FontWeight="SemiBold"/>
+        </Border>
       </Grid>
       <StackPanel Name="Pager" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False">
         <Button Name="Prev" Content="‹" Width="34" Padding="0" Click="OnPrev" AutomationProperties.Name="{r:T 'Página anterior','Previous page'}"/>
@@ -60,7 +66,7 @@
 
         <TextBlock Text="{r:T 'Imagen de firma','Signature image'}" FontWeight="SemiBold" Margin="0,18,0,6"/>
         <Border Height="92" CornerRadius="6" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10">
-          <Grid>
+          <Grid Name="StampBox">
             <Image Name="StampImage" Stretch="Uniform" StretchDirection="DownOnly"/>
             <TextBlock Name="StampNone" Text="{r:T 'Sin imagen: se pondrán tu nombre, el emisor, la fecha y la hora','No image: your name, the issuer, the date and the time will be shown'}" Foreground="#5C6370" FontSize="12"
                        TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>

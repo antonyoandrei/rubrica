@@ -1,5 +1,5 @@
 <Application x:Class="Rubrica.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ShutdownMode="OnMainWindowClose">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:r="clr-namespace:Rubrica" ShutdownMode="OnMainWindowClose">
   <Application.Resources>
     <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
       <Border Margin="-3" CornerRadius="9" BorderThickness="2" BorderBrush="{DynamicResource Accent}"/>
@@ -14,13 +14,25 @@
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
-          </Border>
+          <Grid x:Name="all" RenderTransformOrigin=".5,.5">
+            <Grid.RenderTransform><ScaleTransform x:Name="press"/></Grid.RenderTransform>
+            <Border CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
+            <Border x:Name="over" CornerRadius="6" BorderBrush="{DynamicResource Muted}" BorderThickness="1" Opacity="0"/>
+            <ContentPresenter x:Name="label" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+          </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value=".75"/></Trigger>
-            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value=".45"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="over" Storyboard.TargetProperty="Opacity" To="1" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="over" Storyboard.TargetProperty="Opacity" To="0" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To=".97" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To=".97" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="all" Storyboard.TargetProperty="Opacity" To=".45" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="all" Storyboard.TargetProperty="Opacity" To="1" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
@@ -39,9 +51,9 @@
       <Setter Property="HorizontalAlignment" Value="Left"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border Background="Transparent" Padding="0,5"><TextBlock x:Name="t" Text="{TemplateBinding Content}"/></Border>
+          <Border Background="Transparent" Padding="0,5"><TextBlock x:Name="label" Text="{TemplateBinding Content}"/></Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="TextDecorations" Value="Underline"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="label" Property="TextDecorations" Value="Underline"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
@@ -55,17 +67,18 @@
           <Grid Background="Transparent">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <ContentPresenter VerticalAlignment="Center"/>
-            <Border x:Name="track" Grid.Column="1" Width="38" Height="20" CornerRadius="10" BorderThickness="1"
-                    Background="{DynamicResource Field}" BorderBrush="{DynamicResource Muted}">
-              <Ellipse x:Name="dot" Width="12" Height="12" Margin="3,0" HorizontalAlignment="Left" Fill="{DynamicResource Muted}"/>
-            </Border>
+            <Border Grid.Column="1" Width="38" Height="20" CornerRadius="10" BorderThickness="1" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Muted}"/>
+            <Border x:Name="track" Grid.Column="1" Width="38" Height="20" CornerRadius="10" Background="{DynamicResource Accent}" Opacity="0"/>
+            <Grid Grid.Column="1" Width="12" Height="12" Margin="4,0" HorizontalAlignment="Left">
+              <Grid.RenderTransform><TranslateTransform x:Name="dot"/></Grid.RenderTransform>
+              <Ellipse Fill="{DynamicResource Muted}"/>
+              <Ellipse x:Name="lit" Fill="{DynamicResource OnAccent}" Opacity="0"/>
+            </Grid>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="dot" Property="Fill" Value="{DynamicResource OnAccent}"/>
-              <Setter TargetName="dot" Property="HorizontalAlignment" Value="Right"/>
+              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="track" Storyboard.TargetProperty="Opacity" To="1" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="lit" Storyboard.TargetProperty="Opacity" To="1" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="dot" Storyboard.TargetProperty="X" To="18" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="track" Storyboard.TargetProperty="Opacity" To="0" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="lit" Storyboard.TargetProperty="Opacity" To="0" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="dot" Storyboard.TargetProperty="X" To="0" Duration="{x:Static r:Motion.Quick}"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
           </ControlTemplate.Triggers>
@@ -101,7 +114,7 @@
             </ToggleButton>
             <ContentPresenter IsHitTestVisible="False" Margin="11,8,32,8" VerticalAlignment="Center"
                               Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
-            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" VerticalOffset="4">
+            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" PopupAnimation="{x:Static r:Motion.Popup}" Placement="Bottom" VerticalOffset="4">
               <Border CornerRadius="8" Padding="4" Background="{DynamicResource Field}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
                       Width="{TemplateBinding ActualWidth}" MaxHeight="300">
                 <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>

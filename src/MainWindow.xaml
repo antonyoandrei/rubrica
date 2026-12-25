@@ -2,8 +2,8 @@
         xmlns:r="clr-namespace:Rubrica" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Rúbrica" Icon="icon.ico"
         Width="980" Height="760" MinWidth="700" MinHeight="560" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Panel}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
-        UseLayoutRounding="True" AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" Activated="OnActivated" PreviewKeyDown="OnKey">
-  <Grid>
+        UseLayoutRounding="True" AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" Activated="OnActivated" DragLeave="OnDragLeave" PreviewKeyDown="OnKey">
+  <Grid x:Name="Root" Background="{DynamicResource Panel}">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="308"/></Grid.ColumnDefinitions>
 
     <Grid Background="{DynamicResource Desk}" MouseWheel="OnWheel">
@@ -25,6 +25,12 @@
             </Border>
           </Grid>
         </Canvas>
+      </Grid>
+      <Grid x:Name="DropHint" Margin="12,12,12,0" IsHitTestVisible="False" Opacity="0">
+        <Rectangle RadiusX="12" RadiusY="12" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="5 4"/>
+        <Border Background="{DynamicResource Accent}" CornerRadius="8" Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock x:Name="DropText" Foreground="{DynamicResource OnAccent}" FontWeight="SemiBold"/>
+        </Border>
       </Grid>
       <StackPanel x:Name="Pager" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden">
         <Button x:Name="Prev" Content="‹" Width="34" Padding="0" Click="OnPrev" AutomationProperties.Name="{r:T 'Página anterior','Previous page'}"/>
@@ -63,8 +69,8 @@
         <Button Style="{StaticResource Link}" Content="{r:T 'Importar .p12 o .pfx','Import .p12 or .pfx'}" Click="OnImport"/>
 
         <TextBlock Text="{r:T 'Imagen de firma','Signature image'}" FontWeight="SemiBold" Margin="0,18,0,6"/>
-        <Border x:Name="StampBox" Height="92" CornerRadius="6" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10">
-          <Grid>
+        <Border Height="92" CornerRadius="6" Background="White" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10">
+          <Grid x:Name="StampBox">
             <Image x:Name="StampImage" Stretch="Uniform" StretchDirection="DownOnly"/>
             <TextBlock x:Name="StampNone" Text="{r:T 'Sin imagen: se pondrán tu nombre, el emisor, la fecha y la hora','No image: your name, the issuer, the date and the time will be shown'}" Foreground="#5C6370" FontSize="12"
                        TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
